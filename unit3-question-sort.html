@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which question is worth a round?</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; margin-top: 24px; }
+h3 { font-size: 18px; }
+p { margin: 0 0 12px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* icons */
+.ic { width: 24px; height: 24px; fill: currentColor; display: block; }
+.tile {
+  flex: 0 0 auto;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: #E4E2F8;
+  color: #4C42CF;
+  display: flex; align-items: center; justify-content: center;
+}
+.tile.sm { width: 36px; height: 36px; border-radius: 9px; }
+.tile.sm .ic { width: 22px; height: 22px; }
+.tile.on { background: #4C42CF; color: #FFFFFF; }
+.tile.off { background: #F7F7FB; color: #ACA8EA; }
+
+/* policy reference */
+.policies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
+.policies li { display: flex; align-items: center; gap: 12px; background: #F7F7FB; border-radius: 8px; padding: 10px 12px; }
+
+/* status + tray */
+.status { font-weight: 600; color: #1F1976; margin: 8px 0; }
+.tray { display: flex; flex-direction: column; gap: 8px; min-height: 56px; background: #F7F7FB; border: 2px dashed #ACA8EA; border-radius: 10px; padding: 10px; }
+.tray-empty { color: #1F1976; font-weight: 600; margin: 0; padding: 6px 4px; }
+.q {
+  background: #FFFFFF;
+  border: 2px solid #ACA8EA;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: grab;
+  font-size: 16px;
+  user-select: none;
+}
+.q:hover { border-color: #4C42CF; }
+.q[aria-pressed="true"] { border-color: #4C42CF; background: #E4E2F8; font-weight: 600; }
+.q.dragging { opacity: 0.5; }
+.q:focus-visible, .place:focus-visible, .btn:focus-visible, .pick:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+/* buckets */
+.buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+.bucket { background: #FFFFFF; border: 2px solid #E4E2F8; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.bucket.over { border-color: #4C42CF; background: #F7F7FB; }
+.bucket p.desc { margin: 0; color: #222222; }
+.drop { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.place {
+  align-self: flex-start;
+  background: #FFFFFF;
+  color: #4C42CF;
+  border: 2px solid #4C42CF;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.place:disabled { color: #ACA8EA; border-color: #E4E2F8; cursor: not-allowed; }
+.place:not(:disabled):hover { background: #E4E2F8; }
+
+.placed { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 10px 12px; }
+.placed .qt { font-weight: 600; margin: 0 0 8px; }
+.slots { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.placed .why { margin: 0; }
+
+/* feedback */
+.feedback { margin-top: 16px; border-radius: 8px; padding: 12px 16px; display: none; }
+.feedback.show { display: block; }
+.feedback p { margin: 0; }
+.feedback.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.feedback.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+
+/* wrap-up */
+.wrap { margin-top: 24px; }
+.takeaway { background: #D5EFFF; color: #06338D; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.takeaway p { margin: 0 0 8px; }
+.takeaway p:last-child { margin-bottom: 0; }
+.pulse { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 12px 16px; }
+.pulse .label { font-weight: 700; color: #1F1976; margin: 0 0 4px; }
+.picks { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.pick { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; cursor: pointer; }
+.pick:hover { border-color: #4C42CF; }
+.pick[aria-pressed="true"] { border-color: #4C42CF; background: #E4E2F8; font-weight: 600; }
+.pulse-reply { background: #E4E2F8; color: #222222; border-radius: 8px; padding: 10px 14px; margin-top: 8px; display: none; }
+.pulse-reply.show { display: block; }
+.pulse-reply p { margin: 0; }
+
+.actions { margin-top: 16px; }
+.btn { background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { background: #E4E2F8; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bucket, .q { transition: border-color 0.15s, background-color 0.15s; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zM4 10v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8zM14 13h3v3h-3z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 6.5a1 1 0 0 1 2 0v5.09l3.2 1.85a1 1 0 1 1-1 1.73l-3.7-2.14A1 1 0 0 1 11 12.1z"/></symbol>
+    <symbol id="i-lunch" viewBox="0 0 24 24"><path d="M5 2h1.5v6H5zM7.75 2h1.5v6h-1.5zM10.5 2H12v6h-1.5zM5 8h7v1a3.5 3.5 0 0 1-2.75 3.4V22h-1.5V12.4A3.5 3.5 0 0 1 5 9zM16 2h.5C18.5 2 20 5 20 8.5c0 1.8-.8 2.9-2 3.3V22h-2z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5c-1.7-1.2-4.1-1.7-8.5-1.5a1 1 0 0 0-1 1v11.2a1 1 0 0 0 1.1 1c3.8-.2 5.9.2 7.6 1.4.3.1.5.2.8.2zM12 6.5c1.7-1.2 4.1-1.7 8.5-1.5a1 1 0 0 1 1 1v11.2a1 1 0 0 1-1.1 1c-3.8-.2-5.9.2-7.6 1.4-.3.1-.5.2-.8.2z"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v10a2 2 0 0 1-1 2v1a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3zM6 6h12v5H6zM7.5 13.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM16.5 13.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></symbol>
+  </defs>
+</svg>
+
+<main>
+  <h1>Which question is worth a round?</h1>
+
+  <p>In Candidate, you ask one yes-or-no question per round, and there are only two rounds. Each question has to earn its place. Drag each question into the bucket where it belongs, or select a question and then choose a bucket.</p>
+
+  <h2>The five policies</h2>
+  <ul class="policies" id="policies" aria-label="The five Candidate policies"></ul>
+
+  <h2>Sort the questions</h2>
+  <p class="status" id="status">0 of 8 questions sorted</p>
+
+  <div class="tray" id="tray" role="group" aria-label="Questions waiting to be sorted"></div>
+
+  <div class="buckets" id="buckets"></div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="wrap" id="wrap" hidden>
+    <h2 id="wrap-h" tabindex="-1">What you just practiced</h2>
+    <div class="takeaway">
+      <p><strong>A good question points at a theme, not a single policy.</strong></p>
+      <p>When you can only ask a few questions, a question that touches several policies gives you the most information per round. Your students will surface this idea when they share the questions they asked in Round 1.</p>
+    </div>
+
+    <div class="pulse">
+      <p class="label">&#9670; Pulse check</p>
+      <p>You can ask only one question in Round 1. Which of these would you ask?</p>
+      <div class="picks" id="picks" role="group" aria-label="Choose a Round 1 question"></div>
+      <div class="pulse-reply" id="pulse-reply"></div>
+    </div>
+
+    <div class="actions"><button type="button" class="btn" id="reset">Start over</button></div>
+  </div>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var POLICIES = [
+    { id: 1, icon: 'i-cal',   text: 'Assign all homework on weekdays. No weekends.',          label: 'Weekday homework' },
+    { id: 2, icon: 'i-clock', text: 'Start and end the school day two hours later.',           label: 'Later school day' },
+    { id: 3, icon: 'i-lunch', text: 'Allow lunch off-campus, twice per week.',                 label: 'Off-campus lunch' },
+    { id: 4, icon: 'i-book',  text: 'Replace one class period with a study period.',           label: 'Study period' },
+    { id: 5, icon: 'i-bus',   text: 'Schedule more buses, before school starts and after it ends.', label: 'More buses' }
+  ];
+
+  var BUCKETS = [
+    { key: 'multi',  title: 'Touches several policies',  desc: 'A yes or no answer would help you rank more than one policy.' },
+    { key: 'single', title: 'Touches only one policy',   desc: 'The answer only helps you with a single policy.' },
+    { key: 'open',   title: 'Not a yes-or-no question',  desc: 'A persona cannot answer it with just yes or no.' }
+  ];
+
+  var QUESTIONS = [
+    { id: 'q1', text: 'Are you busy after school?', kind: 'multi', policies: [1, 4, 5],
+      why: 'Homework timing, a study period, and bus schedules all depend on what students are doing after school. One answer informs three policies.' },
+    { id: 'q2', text: 'Do you ride the bus?', kind: 'single', policies: [5],
+      why: 'Only the bus policy depends on this answer. It works well as a follow-up once you have narrowed things down, but it spends a round on one policy.' },
+    { id: 'q3', text: 'Do you have a job or other responsibilities outside school?', kind: 'multi', policies: [1, 2, 4],
+      why: 'Students with commitments outside school have opinions about homework timing, a later school day, and extra study time.' },
+    { id: 'q4', text: 'Would you like to leave campus for lunch?', kind: 'single', policies: [3],
+      why: 'This answer only tells you about the off-campus lunch policy.' },
+    { id: 'q5', text: 'Which policy do you like best?', kind: 'open', policies: [],
+      why: 'A persona cannot answer this with yes or no, so you cannot tally it. Rewrite it as a yes-or-no question about a theme, like after-school plans.' },
+    { id: 'q6', text: 'Do you wish school started later?', kind: 'single', policies: [2],
+      why: 'This answer only tells you about the later school day policy.' },
+    { id: 'q7', text: 'Do you have a lot of homework?', kind: 'multi', policies: [1, 4],
+      why: 'Both the weekday homework rule and the study period respond to how much homework students have.' },
+    { id: 'q8', text: 'How do you get to school?', kind: 'open', policies: [],
+      why: 'Answers like "bus," "car," and "walk" cannot be tallied as yes or no. Rewrite it as "Do you ride the bus?"' }
+  ];
+
+  var selectedId = null;
+  var sortedCount = 0;
+  var dragId = null;
+
+  var elPolicies = document.getElementById('policies');
+  var elTray = document.getElementById('tray');
+  var elBuckets = document.getElementById('buckets');
+  var elStatus = document.getElementById('status');
+  var elFeedback = document.getElementById('feedback');
+  var elLive = document.getElementById('live');
+  var elWrap = document.getElementById('wrap');
+  var elPicks = document.getElementById('picks');
+  var elReply = document.getElementById('pulse-reply');
+
+  function icon(name) {
+    return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#' + name + '"></use></svg>';
+  }
+  function byId(id) { return QUESTIONS.filter(function (q) { return q.id === id; })[0]; }
+  function policyById(id) { return POLICIES.filter(function (p) { return p.id === id; })[0]; }
+  function announce(msg) { elLive.textContent = ''; setTimeout(function () { elLive.textContent = msg; }, 30); }
+  function labelsFor(q) { return q.policies.map(function (id) { return policyById(id).label; }); }
+  function joinList(arr) {
+    if (arr.length <= 1) return arr.join('');
+    if (arr.length === 2) return arr[0] + ' and ' + arr[1];
+    return arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1];
+  }
+
+  function renderPolicies() {
+    elPolicies.innerHTML = POLICIES.map(function (p) {
+      return '<li><span class="tile">' + icon(p.icon) + '</span><span>' + p.text + '</span></li>';
+    }).join('');
+  }
+
+  function renderBuckets() {
+    elBuckets.innerHTML = BUCKETS.map(function (b) {
+      return '<section class="bucket" data-bucket="' + b.key + '" aria-labelledby="bh-' + b.key + '">' +
+        '<h3 id="bh-' + b.key + '">' + b.title + '</h3>' +
+        '<p class="desc">' + b.desc + '</p>' +
+        '<div class="drop" id="drop-' + b.key + '" role="list" aria-label="Questions placed in ' + b.title + '"></div>' +
+        '<button type="button" class="place" data-place="' + b.key + '" disabled>Place selected question here</button>' +
+        '</section>';
+    }).join('');
+
+    Array.prototype.forEach.call(elBuckets.querySelectorAll('.bucket'), function (el) {
+      el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('over'); });
+      el.addEventListener('dragleave', function () { el.classList.remove('over'); });
+      el.addEventListener('drop', function (e) {
+        e.preventDefault();
+        el.classList.remove('over');
+        var id = dragId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        if (id) attempt(id, el.getAttribute('data-bucket'));
+      });
+    });
+    Array.prototype.forEach.call(elBuckets.querySelectorAll('.place'), function (btn) {
+      btn.addEventListener('click', function () {
+        if (selectedId) attempt(selectedId, btn.getAttribute('data-place'));
+      });
+    });
+  }
+
+  function renderTray() {
+    elTray.innerHTML = '';
+    var remaining = QUESTIONS.filter(function (q) { return !q.done; });
+    if (!remaining.length) {
+      elTray.innerHTML = '<p class="tray-empty">All questions sorted.</p>';
+      return;
+    }
+    remaining.forEach(function (q) {
+      var d = document.createElement('div');
+      d.className = 'q';
+      d.setAttribute('role', 'button');
+      d.setAttribute('tabindex', '0');
+      d.setAttribute('draggable', 'true');
+      d.setAttribute('aria-pressed', q.id === selectedId ? 'true' : 'false');
+      d.setAttribute('data-id', q.id);
+      d.textContent = q.text;
+      d.addEventListener('click', function () { toggleSelect(q.id); });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSelect(q.id); }
+      });
+      d.addEventListener('dragstart', function (e) {
+        dragId = q.id;
+        d.classList.add('dragging');
+        if (e.dataTransfer) { e.dataTransfer.setData('text/plain', q.id); e.dataTransfer.effectAllowed = 'move'; }
+      });
+      d.addEventListener('dragend', function () { dragId = null; d.classList.remove('dragging'); });
+      elTray.appendChild(d);
+    });
+  }
+
+  function toggleSelect(id) {
+    selectedId = (selectedId === id) ? null : id;
+    Array.prototype.forEach.call(elTray.querySelectorAll('.q'), function (el) {
+      el.setAttribute('aria-pressed', el.getAttribute('data-id') === selectedId ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(elBuckets.querySelectorAll('.place'), function (btn) { btn.disabled = !selectedId; });
+    if (selectedId) announce('Selected: ' + byId(selectedId).text + '. Choose a bucket.');
+  }
+
+  function showFeedback(kind, html) {
+    elFeedback.className = 'feedback show ' + kind;
+    elFeedback.innerHTML = '<p>' + html + '</p>';
+  }
+
+  function hintFor(q, chosen) {
+    if (q.kind === 'open') return 'Check the format first. Can a persona answer this with just yes or no?';
+    if (chosen === 'open') return 'A persona can answer this one with yes or no. Sort it by how many policies the answer informs.';
+    return 'Think again: could a yes or a no change how you rank more than one policy, or only one?';
+  }
+
+  function attempt(id, bucketKey) {
+    var q = byId(id);
+    if (!q || q.done) return;
+    if (q.kind !== bucketKey) {
+      var hint = hintFor(q, bucketKey);
+      showFeedback('retry', '<strong>Not quite.</strong> ' + hint);
+      announce('Not quite. ' + hint);
+      return;
+    }
+    q.done = true;
+    sortedCount++;
+    selectedId = null;
+    Array.prototype.forEach.call(elBuckets.querySelectorAll('.place'), function (btn) { btn.disabled = true; });
+
+    var slots = '';
+    if (q.kind !== 'open') {
+      slots = '<div class="slots" aria-hidden="true">' + POLICIES.map(function (p) {
+        var on = q.policies.indexOf(p.id) !== -1;
+        return '<span class="tile sm ' + (on ? 'on' : 'off') + '">' + icon(p.icon) + '</span>';
+      }).join('') + '</div>';
+    }
+    var touches = '';
+    if (q.kind === 'multi') touches = 'Touches ' + q.policies.length + ' policies: ' + joinList(labelsFor(q)) + '. ';
+    if (q.kind === 'single') touches = 'Touches 1 policy: ' + labelsFor(q)[0] + '. ';
+
+    var card = document.createElement('div');
+    card.className = 'placed';
+    card.setAttribute('role', 'listitem');
+    card.innerHTML = '<p class="qt"></p>' + slots + '<p class="why"></p>';
+    card.querySelector('.qt').textContent = q.text;
+    card.querySelector('.why').textContent = touches + q.why;
+    document.getElementById('drop-' + bucketKey).appendChild(card);
+
+    elStatus.textContent = sortedCount + ' of ' + QUESTIONS.length + ' questions sorted';
+    showFeedback('ok', '<strong>Right.</strong> ' + touches + q.why);
+    announce('Right. ' + touches + q.why + ' ' + sortedCount + ' of ' + QUESTIONS.length + ' sorted.');
+    renderTray();
+
+    if (sortedCount === QUESTIONS.length) finish();
+  }
+
+  function finish() {
+    var strong = QUESTIONS.filter(function (q) { return q.kind === 'multi'; });
+    elPicks.innerHTML = '';
+    strong.forEach(function (q) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick';
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = q.text;
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(elPicks.querySelectorAll('.pick'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        var msg = 'Any of these three works. Yours informs ' + q.policies.length + ' policies: ' + joinList(labelsFor(q)) + '. In class, ask your students which theme their question covers.';
+        elReply.className = 'pulse-reply show';
+        elReply.innerHTML = '<p></p>';
+        elReply.firstChild.textContent = msg;
+        announce(msg);
+      });
+      elPicks.appendChild(b);
+    });
+    elWrap.hidden = false;
+    document.getElementById('wrap-h').focus();
+  }
+
+  function reset() {
+    QUESTIONS.forEach(function (q) { q.done = false; });
+    sortedCount = 0;
+    selectedId = null;
+    elFeedback.className = 'feedback';
+    elFeedback.innerHTML = '';
+    elReply.className = 'pulse-reply';
+    elReply.innerHTML = '';
+    elWrap.hidden = true;
+    elStatus.textContent = '0 of ' + QUESTIONS.length + ' questions sorted';
+    renderBuckets();
+    renderTray();
+    announce('Activity reset. 0 of ' + QUESTIONS.length + ' questions sorted.');
+  }
+
+  document.getElementById('reset').addEventListener('click', reset);
+
+  renderPolicies();
+  renderBuckets();
+  renderTray();
+})();
+</script>
+</body>
+</html>
