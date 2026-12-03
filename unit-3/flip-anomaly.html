@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Too Good to Be True?</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; margin-bottom: 6px; }
+p { margin: 0 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.step { background: #F7F7FB; border-radius: 10px; padding: 16px; margin-top: 16px; }
+.step[hidden] { display: none; }
+.badge { display: inline-flex; align-items: center; justify-content: center; background: #4C42CF; color: #FFFFFF; font-weight: 700; width: 28px; height: 28px; border-radius: 6px; margin-right: 8px; }
+.step h2 { display: flex; align-items: center; }
+
+.row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.col { flex: 1; min-width: 260px; }
+
+.btn { background: #4C42CF; color: #FFFFFF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn.alt { background: #FFFFFF; color: #4C42CF; }
+.btn:hover:not(:disabled) { background: #1F1976; border-color: #1F1976; color: #FFFFFF; }
+.btn:disabled { background: #E4E2F8; border-color: #E4E2F8; color: #6B6B80; cursor: not-allowed; }
+.btn:focus-visible, .opt:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+
+/* coin */
+.coin-wrap { text-align: center; }
+.coin { width: 110px; height: 110px; border-radius: 50%; background: #4C42CF; color: #FFFFFF; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-size: 48px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; border: 8px solid #1F1976; }
+.coin.t { background: #ACA8EA; color: #1F1976; border-color: #4C42CF; }
+.stats { display: flex; gap: 20px; justify-content: center; font-weight: 600; color: #1F1976; }
+
+/* bars */
+.bars { display: flex; gap: 24px; align-items: flex-end; height: 160px; padding: 0 12px; border-bottom: 2px solid #ACA8EA; background: #FFFFFF; border-radius: 8px 8px 0 0; }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.bar .fill { width: 100%; max-width: 90px; background: #4C42CF; border-radius: 6px 6px 0 0; transition: height 0.25s; }
+.bar.tails .fill { background: #ACA8EA; }
+.bar .num { font-weight: 700; color: #1F1976; margin-bottom: 2px; }
+.barlabels { display: flex; gap: 24px; padding: 4px 12px 0; font-weight: 600; color: #1F1976; }
+.barlabels span { flex: 1; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } }
+
+.note { background: #D5EFFF; color: #06338D; border-radius: 8px; padding: 10px 14px; margin: 12px 0 0; }
+.note p { margin: 0; }
+.reply { border-radius: 8px; padding: 10px 14px; margin-top: 10px; display: none; }
+.reply.show { display: block; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.mid { background: #E4E2F8; color: #222222; border-left: 4px solid #4C42CF; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+
+/* flips */
+.player { margin: 10px 0; }
+.player h3 { margin-bottom: 4px; }
+.flips { display: flex; gap: 4px; flex-wrap: wrap; }
+.f { width: 28px; height: 32px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-family: 'Courier New', monospace; }
+.f.h { background: #4C42CF; color: #FFFFFF; }
+.f.t { background: #E4E2F8; color: #1F1976; }
+
+/* question */
+.pulse { background: #FFFFFF; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 12px 16px; margin-top: 14px; }
+.pulse .label { font-weight: 700; color: #1F1976; margin: 0 0 4px; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; cursor: pointer; }
+.opt:hover { border-color: #4C42CF; }
+.opt[aria-pressed="true"] { border-color: #4C42CF; background: #E4E2F8; font-weight: 600; }
+
+/* histogram */
+.hist-wrap { overflow-x: auto; background: #FFFFFF; border-radius: 8px; padding: 8px; margin-top: 10px; }
+svg text { font-family: 'Geist', system-ui, sans-serif; fill: #222222; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+
+.takeaway { background: #E4E2F8; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+.takeaway p { margin: 0 0 8px; }
+.takeaway p:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Too good to be true?</h1>
+  <p>Flip a coin 20 times, count how it landed, then decide whether another player's results look honest. Complete each step to unlock the next.</p>
+
+  <!-- STEP 1 -->
+  <section class="step" id="s1" aria-labelledby="h1a">
+    <h2 id="h1a"><span class="badge" aria-hidden="true">1</span>Play Flip</h2>
+    <p>Heads earns one point. Tails earns none. Flip 20 times.</p>
+    <div class="row">
+      <div class="col coin-wrap">
+        <div class="coin" id="coin" aria-hidden="true">H</div>
+        <div class="stats">
+          <span>Points: <span id="pts">0</span></span>
+          <span>Flips remaining: <span id="rem">20</span></span>
+        </div>
+        <div class="btns" style="justify-content:center;">
+          <button type="button" class="btn" id="flip">Flip</button>
+          <button type="button" class="btn alt" id="rest">Flip the rest</button>
+        </div>
+      </div>
+      <div class="col">
+        <h3>Your distribution</h3>
+        <div class="bars" role="img" id="bars1" aria-label="Bar chart: 0 heads and 0 tails so far"></div>
+        <div class="barlabels" aria-hidden="true"><span>Heads</span><span>Tails</span></div>
+        <div class="note" id="n1" hidden><p></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step" id="s2" aria-labelledby="h2a" hidden>
+    <h2 id="h2a"><span class="badge" aria-hidden="true">2</span>Is Alice cheating?</h2>
+    <p>Alice and Bob each played Flip. Bob thinks Alice is cheating. Here are their 20 flips.</p>
+    <div class="player">
+      <h3>Alice</h3>
+      <div class="flips" id="alice" role="img"></div>
+    </div>
+    <div class="player">
+      <h3>Bob</h3>
+      <div class="flips" id="bob" role="img"></div>
+    </div>
+    <div class="btns"><button type="button" class="btn" id="count">Count the flips</button></div>
+
+    <div id="counted" hidden>
+      <div class="row">
+        <div class="col">
+          <h3>Alice's distribution</h3>
+          <div class="bars" role="img" id="barsA" aria-label=""></div>
+          <div class="barlabels" aria-hidden="true"><span>Heads</span><span>Tails</span></div>
+        </div>
+        <div class="col">
+          <h3>Bob's distribution</h3>
+          <div class="bars" role="img" id="barsB" aria-label=""></div>
+          <div class="barlabels" aria-hidden="true"><span>Heads</span><span>Tails</span></div>
+        </div>
+      </div>
+
+      <div class="pulse">
+        <p class="label">&#9670; Your call</p>
+        <p>Is Alice cheating?</p>
+        <div class="opts" id="opts" role="group" aria-label="Is Alice cheating?"></div>
+        <div class="reply" id="reply"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step" id="s3" aria-labelledby="h3a" hidden>
+    <h2 id="h3a"><span class="badge" aria-hidden="true">3</span>How rare is 17 heads?</h2>
+    <p>A fair coin should land on heads about half the time, but it won't always land exactly that way. Simulate 1,000 players who each flip a fair coin 20 times, and see where Alice's 17 heads falls.</p>
+    <div class="btns">
+      <button type="button" class="btn" id="sim">Simulate 1,000 fair games</button>
+    </div>
+    <div id="result" hidden>
+      <div class="hist-wrap"><div id="hist" style="min-width:560px;"></div></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw" style="background:#ACA8EA"></i>Games with 16 or fewer heads</span>
+        <span><i class="sw" style="background:#F46800"></i>Games with 17 or more heads</span>
+      </div>
+      <div class="note"><p id="simtext"></p></div>
+      <div class="takeaway">
+        <p><strong>A frequency distribution counts how much data falls in each category.</strong> Anomaly detection is noticing when a distribution would be very unlikely if nothing unusual were going on.</p>
+        <p>Rare does not mean impossible. Alice might have been very lucky. The honest claim is that she probably cheated, with a small chance she did not.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var ALICE = 'HHTHHHHHHHTHHTHHHHHH'.split('');
+  var BOB   = 'HHHTHTTHTTHHTHTHHHTT'.split('');
+  var live = document.getElementById('live');
+  function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); }
+  function count(arr, ch) { return arr.filter(function (x) { return x === ch; }).length; }
+  function $(id) { return document.getElementById(id); }
+
+  function drawBars(el, h, t, who) {
+    el.innerHTML =
+      '<div class="bar heads"><div class="num">' + h + '</div><div class="fill" style="height:' + (h / 20 * 100) + '%"></div></div>' +
+      '<div class="bar tails"><div class="num">' + t + '</div><div class="fill" style="height:' + (t / 20 * 100) + '%"></div></div>';
+    el.setAttribute('aria-label', 'Bar chart for ' + who + ': ' + h + ' heads and ' + t + ' tails');
+  }
+
+  /* ---- step 1 ---- */
+  var flips = [];
+  var coin = $('coin');
+  function doFlip() {
+    if (flips.length >= 20) return;
+    var r = Math.random() < 0.5 ? 'H' : 'T';
+    flips.push(r);
+    coin.textContent = r;
+    coin.className = 'coin' + (r === 'T' ? ' t' : '');
+    var h = count(flips, 'H'), t = count(flips, 'T');
+    $('pts').textContent = h;
+    $('rem').textContent = 20 - flips.length;
+    drawBars($('bars1'), h, t, 'your flips');
+    if (flips.length === 20) finish1(h, t);
+  }
+  function finish1(h, t) {
+    $('flip').disabled = true; $('rest').disabled = true;
+    var n = $('n1');
+    n.hidden = false;
+    n.firstChild.textContent = 'You got ' + h + ' heads and ' + t + ' tails. Counting how many flips landed in each category gives you a frequency distribution.';
+    announce('All 20 flips done. ' + n.firstChild.textContent);
+    $('s2').hidden = false;
+  }
+  $('flip').addEventListener('click', function () {
+    doFlip();
+    if (flips.length < 20) announce(flips[flips.length - 1] === 'H' ? 'Heads' : 'Tails');
+  });
+  $('rest').addEventListener('click', function () { while (flips.length < 20) doFlip(); });
+  drawBars($('bars1'), 0, 0, 'your flips');
+
+  /* ---- step 2 ---- */
+  function renderFlips(el, arr, who) {
+    el.innerHTML = arr.map(function (x) { return '<span class="f ' + x.toLowerCase() + '" aria-hidden="true">' + x + '</span>'; }).join('');
+    el.setAttribute('aria-label', who + "'s 20 flips in order: " + arr.join(', '));
+  }
+  renderFlips($('alice'), ALICE, 'Alice');
+  renderFlips($('bob'), BOB, 'Bob');
+
+  $('count').addEventListener('click', function () {
+    $('count').disabled = true;
+    $('counted').hidden = false;
+    drawBars($('barsA'), count(ALICE, 'H'), count(ALICE, 'T'), 'Alice');
+    drawBars($('barsB'), count(BOB, 'H'), count(BOB, 'T'), 'Bob');
+    announce('Alice has ' + count(ALICE, 'H') + ' heads and ' + count(ALICE, 'T') + ' tails. Bob has ' + count(BOB, 'H') + ' heads and ' + count(BOB, 'T') + ' tails.');
+  });
+
+  var OPTS = [
+    { cls: 'retry', text: 'No. Coins are random, so any result is possible.',
+      reply: 'Any result is possible, but not every result is equally likely. A fair coin lands near 10 heads far more often than it lands on 17. Compare Alice to Bob.' },
+    { cls: 'ok', text: 'Probably, but there is a small chance she did not.',
+      reply: 'This is the kind of reasoning to listen for. Alice\'s distribution is very unlikely for a fair coin, so cheating is the likely explanation, but not a certainty.' },
+    { cls: 'mid', text: 'Definitely. There is no way a fair coin lands on heads 17 times.',
+      reply: 'Close, but "definitely" goes too far. A fair coin can land on heads 17 times, it just almost never does. Step 3 shows how rarely.' }
+  ];
+  var opts = $('opts'), reply = $('reply');
+  OPTS.forEach(function (o) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.setAttribute('aria-pressed', 'false');
+    b.textContent = o.text;
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(opts.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true');
+      reply.className = 'reply show ' + o.cls;
+      reply.innerHTML = '<p></p>';
+      reply.firstChild.textContent = o.reply;
+      announce(o.reply);
+      $('s3').hidden = false;
+    });
+    opts.appendChild(b);
+  });
+
+  /* ---- step 3 ---- */
+  $('sim').addEventListener('click', function () {
+    var c = []; for (var i = 0; i <= 20; i++) c.push(0);
+    var rare = 0;
+    for (var g = 0; g < 1000; g++) {
+      var h = 0;
+      for (var k = 0; k < 20; k++) if (Math.random() < 0.5) h++;
+      c[h]++;
+      if (h >= 17) rare++;
+    }
+    drawHist(c);
+    $('result').hidden = false;
+    var txt = (rare === 0 ? 'In this run, none of the 1,000 fair games had 17 or more heads.' : 'In this run, ' + rare + ' of 1,000 fair games had 17 or more heads.') + ' Mathematically, that happens about 1 time in 800. Run it again and the number changes a little, but it stays tiny.';
+    $('simtext').textContent = txt;
+    $('sim').textContent = 'Simulate again';
+    announce(txt);
+  });
+
+  function drawHist(c) {
+    var W = 640, H = 250, L = 10, R = 10, T = 36, B = 44;
+    var bw = (W - L - R) / 21;
+    var max = Math.max.apply(null, c);
+    var ch = H - T - B;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + histLabel(c) + '">';
+    for (var i = 0; i <= 20; i++) {
+      var h = max ? c[i] / max * ch : 0;
+      var x = L + i * bw;
+      var y = T + ch - h;
+      svg += '<rect x="' + (x + 2) + '" y="' + y + '" width="' + (bw - 4) + '" height="' + h + '" rx="3" fill="' + (i >= 17 ? '#F46800' : '#ACA8EA') + '"></rect>';
+      if (i % 2 === 0) svg += '<text x="' + (x + bw / 2) + '" y="' + (T + ch + 22) + '" text-anchor="middle" font-size="16">' + i + '</text>';
+    }
+    svg += '<line x1="' + L + '" y1="' + (T + ch) + '" x2="' + (W - R) + '" y2="' + (T + ch) + '" stroke="#ACA8EA" stroke-width="2"></line>';
+    // markers
+    [[17, 'Alice', '#611D00'], [11, 'Bob', '#1F1976']].forEach(function (m) {
+      var cx = L + m[0] * bw + bw / 2;
+      svg += '<polygon points="' + (cx - 7) + ',' + (T - 6) + ' ' + (cx + 7) + ',' + (T - 6) + ' ' + cx + ',' + (T + 6) + '" fill="' + m[2] + '"></polygon>';
+      svg += '<text x="' + cx + '" y="' + (T - 12) + '" text-anchor="middle" font-size="16" font-weight="700" style="fill:' + m[2] + '">' + m[1] + '</text>';
+    });
+    svg += '<text x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="16">Number of heads in 20 flips</text>';
+    svg += '</svg>';
+    $('hist').innerHTML = svg;
+  }
+  function histLabel(c) {
+    var near = c[9] + c[10] + c[11];
+    var rare = 0; for (var i = 17; i <= 20; i++) rare += c[i];
+    return 'Histogram of heads counts across 1,000 simulated fair games. Most games had between 8 and 12 heads. ' + near + ' games had 9, 10, or 11 heads. ' + rare + ' games had 17 or more heads. Alice\'s 17 heads is marked far to the right, and Bob\'s 11 heads sits near the middle.';
+  }
+})();
+</script>
+</body>
+</html>
