@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same mean, different spread</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; margin-top: 24px; }
+h3 { font-size: 18px; }
+p { margin: 0 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.group { background: #F7F7FB; border-radius: 10px; padding: 14px 16px 12px; margin-top: 14px; }
+.track-wrap { padding: 0 18px; }
+.track { position: relative; height: 96px; touch-action: none; }
+.line { position: absolute; left: 0; right: 0; top: 54px; height: 4px; background: #ACA8EA; border-radius: 2px; }
+.tick { position: absolute; top: 62px; transform: translateX(-50%); font-size: 16px; color: #222222; white-space: nowrap; }
+.tickmark { position: absolute; top: 50px; width: 2px; height: 12px; background: #ACA8EA; transform: translateX(-50%); }
+.jar { position: absolute; top: 10px; bottom: 30px; width: 0; border-left: 3px dashed #F46800; transform: translateX(-1.5px); }
+.jarlabel { position: absolute; top: -6px; transform: translateX(-50%); background: #FFE3CE; color: #611D00; font-weight: 700; padding: 0 8px; border-radius: 6px; white-space: nowrap; font-size: 16px; }
+.dot {
+  position: absolute; top: 43px; width: 26px; height: 26px; margin-left: -13px;
+  border-radius: 50%; background: #4C42CF; color: #FFFFFF; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  cursor: grab; border: 3px solid #FFFFFF; outline: 2px solid #4C42CF;
+  user-select: none;
+}
+.dot.b { background: #1F1976; outline-color: #1F1976; }
+.dot:focus-visible { outline: 4px solid #F46800; outline-offset: 2px; }
+.dot.drag { cursor: grabbing; }
+
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.stat { background: #FFFFFF; border: 1px solid #ACA8EA; border-radius: 8px; padding: 6px 12px; flex: 1; min-width: 150px; }
+.stat .k { font-weight: 600; color: #1F1976; }
+.stat .v { font-size: 20px; font-weight: 700; color: #222222; }
+.stat .s { font-size: 16px; color: #222222; }
+
+.hint { background: #D5EFFF; color: #06338D; border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
+.hint p { margin: 0; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.btn { background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { background: #E4E2F8; }
+.btn:focus-visible, .opt:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.pulse { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 14px 16px; margin-top: 18px; }
+.pulse .label { font-weight: 700; color: #1F1976; margin: 0 0 4px; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; cursor: pointer; }
+.opt:hover { border-color: #4C42CF; }
+.opt[aria-pressed="true"] { border-color: #4C42CF; background: #E4E2F8; font-weight: 600; }
+.reply { border-radius: 8px; padding: 10px 14px; margin-top: 8px; display: none; }
+.reply.show { display: block; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.mid { background: #E4E2F8; color: #222222; border-left: 4px solid #4C42CF; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Same mean, different spread</h1>
+  <p>Two groups each guessed how many jelly beans are in a jar. The dashed line marks the real count. Drag a guess, or select it and use the arrow keys, and watch the three statistics change.</p>
+
+  <section class="group" aria-labelledby="ga">
+    <h2 id="ga" style="margin-top:0;">Group A</h2>
+    <div class="track-wrap"><div class="track" id="trackA"></div></div>
+    <div class="stats" id="statsA"></div>
+  </section>
+
+  <section class="group" aria-labelledby="gb">
+    <h2 id="gb" style="margin-top:0;">Group B</h2>
+    <div class="track-wrap"><div class="track" id="trackB"></div></div>
+    <div class="stats" id="statsB"></div>
+  </section>
+
+  <div class="hint" id="hint" aria-live="polite"><p>Try this: can you make Group B's guesses less spread out without moving Group B's mean away from the real count?</p></div>
+  <div class="btns"><button type="button" class="btn" id="reset">Reset the guesses</button></div>
+
+  <div class="pulse">
+    <p class="label">&#9670; Pulse check</p>
+    <p>Think back to Group B when you first opened this page: its mean was right on the real count, but its guesses ranged from 500 to 2,500. Could we say each member of Group B was good at guessing?</p>
+    <div class="opts" id="opts" role="group" aria-label="Could we say each member of Group B was good at guessing?"></div>
+    <div class="reply" id="reply"></div>
+  </div>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var MAX = 3000, TRUE = 1500, STEP = 25;
+  var START = { A: [1000, 1100, 1200, 1300], B: [500, 1000, 2000, 2500] };
+  var data = { A: START.A.slice(), B: START.B.slice() };
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return n.toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+  var live = $('live');
+  function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); }
+
+  function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+  function range(a) { return Math.max.apply(null, a) - Math.min.apply(null, a); }
+  function stdev(a) { // sample standard deviation, same as Python's statistics.stdev
+    var m = mean(a);
+    var ss = a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0);
+    return Math.sqrt(ss / (a.length - 1));
+  }
+  function pct(v) { return (v / MAX * 100) + '%'; }
+
+  function buildTrack(key) {
+    var el = $('track' + key);
+    var h = '<div class="line"></div>';
+    for (var t = 0; t <= MAX; t += 500) {
+      h += '<div class="tickmark" style="left:' + pct(t) + '"></div><div class="tick" style="left:' + pct(t) + '">' + t.toLocaleString('en-US') + '</div>';
+    }
+    h += '<div class="jar" style="left:' + pct(TRUE) + '"></div><div class="jarlabel" style="left:' + pct(TRUE) + '">Real count: 1,500</div>';
+    data[key].forEach(function (v, i) {
+      h += '<div class="dot ' + (key === 'B' ? 'b' : '') + '" role="slider" tabindex="0" data-g="' + key + '" data-i="' + i + '" ' +
+        'aria-label="Group ' + key + ', guess ' + (i + 1) + '" aria-valuemin="0" aria-valuemax="' + MAX + '" aria-valuenow="' + v + '" ' +
+        'aria-valuetext="' + v.toLocaleString('en-US') + ' jelly beans" style="left:' + pct(v) + '">' + (i + 1) + '</div>';
+    });
+    el.innerHTML = h;
+  }
+
+  function renderStats(key) {
+    var d = data[key], m = mean(d), r = range(d), s = stdev(d);
+    var off = Math.abs(m - TRUE);
+    $('stats' + key).innerHTML =
+      '<div class="stat"><div class="k">Mean</div><div class="v">' + fmt(m) + '</div><div class="s">' + (off === 0 ? 'Exactly on the real count' : fmt(off) + ' away from the real count') + '</div></div>' +
+      '<div class="stat"><div class="k">Range</div><div class="v">' + fmt(r) + '</div><div class="s">Biggest guess minus smallest</div></div>' +
+      '<div class="stat"><div class="k">Standard deviation</div><div class="v">' + fmt(s) + '</div><div class="s">Typical distance from the mean</div></div>';
+  }
+
+  function summary(key) {
+    var d = data[key];
+    return 'Group ' + key + ': mean ' + fmt(mean(d)) + ', range ' + fmt(range(d)) + ', standard deviation ' + fmt(stdev(d)) + '.';
+  }
+
+  function checkHint() {
+    var b = data.B;
+    var ok = Math.abs(mean(b) - TRUE) <= 25 && range(b) <= 400;
+    $('hint').firstChild.textContent = ok
+      ? 'Nice. Group B is now accurate and consistent: the mean is near the real count and the guesses are close together. Look at how much the range and standard deviation dropped while the mean barely changed.'
+      : "Try this: can you make Group B's guesses less spread out without moving Group B's mean away from the real count?";
+  }
+
+  function setValue(key, i, v, say) {
+    v = Math.max(0, Math.min(MAX, Math.round(v / STEP) * STEP));
+    data[key][i] = v;
+    var dot = document.querySelector('.dot[data-g="' + key + '"][data-i="' + i + '"]');
+    dot.style.left = pct(v);
+    dot.setAttribute('aria-valuenow', v);
+    dot.setAttribute('aria-valuetext', v.toLocaleString('en-US') + ' jelly beans');
+    renderStats(key);
+    if (key === 'B') checkHint();
+    if (say) announce(v.toLocaleString('en-US') + ' jelly beans. ' + summary(key));
+  }
+
+  function wire(key) {
+    var track = $('track' + key);
+    Array.prototype.forEach.call(track.querySelectorAll('.dot'), function (dot) {
+      var i = +dot.getAttribute('data-i');
+      dot.addEventListener('keydown', function (e) {
+        var big = e.shiftKey ? 250 : 50, v = data[key][i], n = v;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') n = v + big;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') n = v - big;
+        else if (e.key === 'Home') n = 0;
+        else if (e.key === 'End') n = MAX;
+        else return;
+        e.preventDefault();
+        setValue(key, i, n, true);
+      });
+      dot.addEventListener('pointerdown', function (e) {
+        dot.setPointerCapture(e.pointerId);
+        dot.classList.add('drag');
+        dot.focus();
+      });
+      dot.addEventListener('pointermove', function (e) {
+        if (!dot.classList.contains('drag')) return;
+        var rect = track.getBoundingClientRect();
+        var v = (e.clientX - rect.left) / rect.width * MAX;
+        setValue(key, i, v, false);
+      });
+      function end(e) {
+        if (!dot.classList.contains('drag')) return;
+        dot.classList.remove('drag');
+        announce(data[key][i].toLocaleString('en-US') + ' jelly beans. ' + summary(key));
+      }
+      dot.addEventListener('pointerup', end);
+      dot.addEventListener('pointercancel', end);
+    });
+  }
+
+  function init() {
+    ['A', 'B'].forEach(function (k) { buildTrack(k); renderStats(k); wire(k); });
+    checkHint();
+  }
+
+  $('reset').addEventListener('click', function () {
+    data = { A: START.A.slice(), B: START.B.slice() };
+    init();
+    announce('Guesses reset. ' + summary('A') + ' ' + summary('B'));
+  });
+
+  /* pulse check */
+  var OPTS = [
+    { cls: 'retry', text: 'Yes. Its mean is exactly right.',
+      reply: 'The mean describes the group as a whole. Look at the range and standard deviation: individual guesses are far from the real count, and the group only comes out right because high and low guesses cancel out.' },
+    { cls: 'ok', text: 'No. The group as a whole may be good at guessing, but the wide range shows individuals were often far off.',
+      reply: 'This is the reasoning to listen for. The mean tells you about the group, and the range and standard deviation tell you about how individuals differ.' },
+    { cls: 'mid', text: 'We cannot say anything about the group or its members.',
+      reply: 'We can say quite a bit. The mean says the group is accurate overall, and the wide range says its members were not consistent.' }
+  ];
+  var opts = $('opts'), reply = $('reply');
+  OPTS.forEach(function (o) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.setAttribute('aria-pressed', 'false');
+    b.textContent = o.text;
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(opts.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+      b.setAttribute('aria-pressed', 'true');
+      reply.className = 'reply show ' + o.cls;
+      reply.innerHTML = '<p></p>';
+      reply.firstChild.textContent = o.reply;
+      announce(o.reply);
+    });
+    opts.appendChild(b);
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
