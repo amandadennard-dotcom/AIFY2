@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the plot code</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 20px; }
+p { margin: 0 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.toggle { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.tbtn { background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.tbtn:hover { background: #E4E2F8; }
+.tbtn[aria-pressed="true"] { background: #4C42CF; color: #FFFFFF; }
+.tbtn:focus-visible, .line:focus-visible, .opt:focus-visible, .btn:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.compare { background: #D5EFFF; color: #06338D; border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; }
+.compare p { margin: 0; }
+
+.grid { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.codewrap { flex: 1 1 360px; min-width: 300px; }
+.chartwrap { flex: 1 1 320px; min-width: 280px; background: #F7F7FB; border-radius: 10px; padding: 12px; }
+.chartwrap h2 { margin-bottom: 4px; }
+
+.code { background: #F7F7FB; border-radius: 10px; padding: 8px; font-family: 'Courier New', monospace; font-size: 14px; }
+.line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; border: 0; border-left: 4px solid transparent; border-radius: 6px; padding: 8px 10px; font: inherit; color: #222222; cursor: pointer; }
+.line:hover { background: #E4E2F8; }
+.line[aria-pressed="true"] { background: #E4E2F8; border-left-color: #4C42CF; }
+.num { color: #1F1976; min-width: 18px; }
+.src { flex: 1; white-space: pre-wrap; word-break: break-word; }
+.part { font-family: 'Geist', system-ui, 'Segoe UI', sans-serif; font-size: 16px; color: #1F1976; background: #FFFFFF; border: 1px solid #ACA8EA; border-radius: 6px; padding: 0 8px; white-space: nowrap; }
+
+.explain { border-left: 4px solid #4C42CF; background: #FFFFFF; border: 1px solid #ACA8EA; border-left-width: 4px; border-radius: 8px; padding: 12px 14px; margin-top: 12px; min-height: 96px; }
+.explain h3 { font-size: 18px; }
+.explain p { margin: 0 0 8px; }
+.explain p:last-child { margin: 0; }
+code { font-family: 'Courier New', monospace; font-size: 14px; }
+
+.pulse { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 14px 16px; margin-top: 20px; }
+.pulse .label { font-weight: 700; color: #1F1976; margin: 0 0 4px; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; color: #222222; cursor: pointer; }
+.opt:hover:not([aria-disabled="true"]) { border-color: #4C42CF; }
+.opt.right { background: #CCF1D0; border-color: #003F25; color: #003F25; font-weight: 600; }
+.opt.wrong { background: #FFE3CE; border-color: #F46800; color: #611D00; }
+.opt[aria-disabled="true"] { cursor: default; }
+.reply { border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+.btn { background: #4C42CF; color: #FFFFFF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 10px; }
+.btn:hover { background: #1F1976; border-color: #1F1976; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Read the plot code</h1>
+  <p>Both programs below make a plot with matplotlib. Select any line of code to see what it does, then switch plot types and compare.</p>
+
+  <div class="toggle" role="group" aria-label="Choose a plot type">
+    <button type="button" class="tbtn" id="bScatter" aria-pressed="true">Scatter plot</button>
+    <button type="button" class="tbtn" id="bBar" aria-pressed="false">Bar chart</button>
+  </div>
+
+  <div class="compare" id="compare" hidden><p></p></div>
+
+  <div class="grid">
+    <div class="codewrap">
+      <h2 id="codehead">The program</h2>
+      <div class="code" id="code" role="group" aria-labelledby="codehead"></div>
+      <div class="explain" id="explain" aria-live="polite"></div>
+    </div>
+    <div class="chartwrap">
+      <h2>What it makes</h2>
+      <div id="chart"></div>
+    </div>
+  </div>
+
+  <div class="pulse">
+    <p class="label">&#9670; Pulse check</p>
+    <p id="pq"></p>
+    <div class="opts" id="opts" role="group" aria-label="Which plot function fits?"></div>
+    <div id="preply"></div>
+    <div id="pnext"></div>
+  </div>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var MODES = {
+    scatter: {
+      label: 'Scatter plot',
+      lines: [
+        { src: 'import matplotlib.pyplot as plt', part: 'Import', title: 'Line 1: import the library',
+          ex: ['This line imports a module called <code>matplotlib.pyplot</code> from the matplotlib library. It holds plotting functions like <code>scatter</code>.', 'That name is long to type, so the keyword <code>as</code> lets the program call it <code>plt</code> instead.'] },
+        { src: '# Values in millions', part: 'Data', title: 'Line 2: a comment', ex: ['A comment is a note for people. Python skips it. This one tells you both lists are measured in millions.'] },
+        { src: 'followers = [48, 33, 56, 8, 52, 25, 16, 37]', part: 'Data', title: 'Line 3: the first list',
+          ex: ['This list goes on the horizontal axis. Each number is one artist’s followers.', 'The positions matter: the first follower count belongs with the first listener count.'] },
+        { src: 'listeners = [78, 75, 83, 46, 78, 64, 47, 72]', part: 'Data', title: 'Line 4: the second list',
+          ex: ['This list goes on the vertical axis. It needs the same number of items as the first list, because each item pairs with the item in the same position.'] },
+        { src: 'plt.scatter(followers, listeners)', part: 'Plot', title: 'Line 5: make the plot',
+          ex: ['<code>plt.scatter</code> takes two lists. The first one goes on the horizontal axis and the second on the vertical axis. Each pair becomes one dot.', 'This is the line that decides what kind of plot you get.'] },
+        { src: 'plt.show()', part: 'Show', title: 'Line 6: reveal the plot',
+          ex: ['<code>plt.show</code> is what reveals the plot. Without it, nothing appears. It should be the last function the program calls.'] }
+      ]
+    },
+    bar: {
+      label: 'Bar chart',
+      lines: [
+        { src: 'import matplotlib.pyplot as plt', part: 'Import', title: 'Line 1: import the library',
+          ex: ['This is the same line as in the scatter program. The library has not changed, only what you ask it to draw.'] },
+        { src: 'genres = ["Hip-hop", "Pop", "K-pop"]', part: 'Data', title: 'Line 2: the categories',
+          ex: ['This list holds the categories, one for each bar. They go along the horizontal axis as labels.'] },
+        { src: 'people = [11, 9, 2]', part: 'Data', title: 'Line 3: the values',
+          ex: ['This list sets the height of each bar. The first number belongs to the first genre, so 11 people prefer hip-hop.', 'Like the scatter plot, both lists need the same number of items.'] },
+        { src: 'plt.bar(genres, people)', part: 'Plot', title: 'Line 4: make the plot',
+          ex: ['<code>plt.bar</code> takes a list of categories and a list of values. In the scatter program, this line was <code>plt.scatter</code>.', 'Changing one word changed the whole plot. That is what a library gives you: simple functions that quickly do what you want.'] },
+        { src: 'plt.show()', part: 'Show', title: 'Line 5: reveal the plot',
+          ex: ['The same last line as before. Every matplotlib program ends with it.'] }
+      ]
+    }
+  };
+
+  var DATA = {
+    scatter: { x: [48, 33, 56, 8, 52, 25, 16, 37], y: [78, 75, 83, 46, 78, 64, 47, 72] },
+    bar: { labels: ['Hip-hop', 'Pop', 'K-pop'], v: [11, 9, 2] }
+  };
+
+  var PULSES = [
+    {
+      q: 'You have a list of follower counts and a list of listener counts, both numbers. Which function fits?',
+      opts: [
+        { t: 'plt.scatter', ok: true, r: 'Yes. Two numerical lists make a scatter plot, with one dot for each pair.' },
+        { t: 'plt.bar', ok: false, r: 'A bar chart compares categories. Both of these lists are numbers, so there are no categories to label the bars.' },
+        { t: 'plt.show', ok: false, r: 'plt.show reveals a plot you have already made. It does not choose the kind of plot.' }
+      ]
+    },
+    {
+      q: 'You have a list of four lunch options and a list of how many students picked each one. Which function fits?',
+      opts: [
+        { t: 'plt.scatter', ok: false, r: 'Lunch options are categories, not numbers, so there is nothing to place on a number line. Think about which plot labels categories.' },
+        { t: 'plt.bar', ok: true, r: 'Yes. Categories paired with counts make a bar chart.' },
+        { t: 'plt.show', ok: false, r: 'plt.show reveals a plot you have already made. It does not choose the kind of plot.' }
+      ]
+    }
+  ];
+
+  var mode = 'scatter';
+  var sel = -1;
+  var seenBar = false;
+  var pidx = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var live = $('live');
+  function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); }
+
+  function drawCode() {
+    var L = MODES[mode].lines;
+    $('code').innerHTML = L.map(function (l, i) {
+      return '<button type="button" class="line" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' +
+        '<span class="num" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="src">' + esc(l.src) + '</span>' +
+        '<span class="part">' + esc(l.part) + '</span></button>';
+    }).join('');
+    var bs = $('code').querySelectorAll('.line');
+    for (var k = 0; k < bs.length; k++) bs[k].addEventListener('click', function (e) {
+      sel = +e.currentTarget.getAttribute('data-i');
+      drawCode(); drawExplain(); var again = $('code').querySelectorAll('.line')[sel]; if (again) again.focus();
+    });
+  }
+
+  function drawExplain() {
+    var box = $('explain');
+    if (sel < 0) {
+      box.innerHTML = '<p>Select a line of code to see what it does.</p>';
+      return;
+    }
+    var l = MODES[mode].lines[sel];
+    box.innerHTML = '<h3>' + esc(l.title) + '</h3>' + l.ex.map(function (t) { return '<p>' + t + '</p>'; }).join('');
+    announce(l.title + '. ' + l.ex.join(' ').replace(/<[^>]+>/g, ''));
+  }
+
+  function drawChart() {
+    var W = 360, H = 260, L = 48, R = 12, T = 12, B = 44;
+    var pw = W - L - R, ph = H - T - B;
+    var s = '';
+    if (mode === 'scatter') {
+      var d = DATA.scatter, mx = 60, my = 90;
+      s += '<line x1="' + L + '" y1="' + (T + ph) + '" x2="' + (L + pw) + '" y2="' + (T + ph) + '" stroke="#1F1976" stroke-width="2"/>';
+      s += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + ph) + '" stroke="#1F1976" stroke-width="2"/>';
+      d.x.forEach(function (x, i) {
+        var cx = L + x / mx * pw, cy = T + ph - d.y[i] / my * ph;
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#4C42CF" stroke="#FFFFFF" stroke-width="2"/>';
+      });
+      s += '<text x="' + (L + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="16" fill="#222222">followers</text>';
+      s += '<text x="14" y="' + (T + ph / 2) + '" text-anchor="middle" font-size="16" fill="#222222" transform="rotate(-90 14 ' + (T + ph / 2) + ')">listeners</text>';
+      $('chart').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Scatter plot with eight dots. Artists with more followers tend to have more listeners, but the pattern is loose." xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+    } else {
+      var b = DATA.bar, mv = 12, bw = pw / b.labels.length;
+      s += '<line x1="' + L + '" y1="' + (T + ph) + '" x2="' + (L + pw) + '" y2="' + (T + ph) + '" stroke="#1F1976" stroke-width="2"/>';
+      s += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + ph) + '" stroke="#1F1976" stroke-width="2"/>';
+      b.v.forEach(function (v, i) {
+        var h = v / mv * ph, x = L + i * bw + bw * 0.18, w = bw * 0.64;
+        s += '<rect x="' + x + '" y="' + (T + ph - h) + '" width="' + w + '" height="' + h + '" fill="#4C42CF"/>';
+        s += '<text x="' + (x + w / 2) + '" y="' + (T + ph + 20) + '" text-anchor="middle" font-size="16" fill="#222222">' + esc(b.labels[i]) + '</text>';
+        s += '<text x="' + (x + w / 2) + '" y="' + (T + ph - h - 4) + '" text-anchor="middle" font-size="16" fill="#1F1976" font-weight="700">' + v + '</text>';
+      });
+      s += '<text x="14" y="' + (T + ph / 2) + '" text-anchor="middle" font-size="16" fill="#222222" transform="rotate(-90 14 ' + (T + ph / 2) + ')">people</text>';
+      $('chart').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Bar chart. Hip-hop has 11 people, Pop has 9, and K-pop has 2." xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+    }
+  }
+
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m; sel = -1;
+    $('bScatter').setAttribute('aria-pressed', m === 'scatter');
+    $('bBar').setAttribute('aria-pressed', m === 'bar');
+    if (m === 'bar') seenBar = true;
+    var c = $('compare');
+    if (seenBar) {
+      c.hidden = false;
+      c.firstChild.textContent = m === 'bar'
+        ? 'Compare the two programs: the same four parts (import, data, plot, show) in the same order. The data is different, and the plot line changed from plt.scatter to plt.bar.'
+        : 'Back to the scatter plot. Notice the same four parts: import, data, plot, show. Only the data and the plot line differ from the bar chart.';
+    }
+    drawCode(); drawExplain(); drawChart();
+    announce(MODES[m].label + ' program shown.');
+  }
+
+  function drawPulse() {
+    var p = PULSES[pidx];
+    $('pq').textContent = p.q;
+    $('opts').innerHTML = p.opts.map(function (o, i) {
+      return '<button type="button" class="opt" data-i="' + i + '"><code>' + esc(o.t) + '</code></button>';
+    }).join('');
+    $('preply').innerHTML = '';
+    $('pnext').innerHTML = '';
+    var bs = $('opts').querySelectorAll('.opt');
+    for (var k = 0; k < bs.length; k++) bs[k].addEventListener('click', onPulse);
+  }
+
+  function onPulse(e) {
+    var b = e.currentTarget;
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    var p = PULSES[pidx], o = p.opts[+b.getAttribute('data-i')];
+    if (!o.ok) {
+      b.classList.add('wrong');
+      $('preply').innerHTML = '<div class="reply retry"><p><strong>Not quite.</strong> ' + esc(o.r) + '</p></div>';
+      announce('Not quite. ' + o.r);
+      return;
+    }
+    var all = $('opts').querySelectorAll('.opt');
+    for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-disabled', 'true');
+    b.classList.remove('wrong'); b.classList.add('right');
+    $('preply').innerHTML = '<div class="reply ok"><p>' + esc(o.r) + '</p></div>';
+    announce(o.r);
+    var last = pidx === PULSES.length - 1;
+    $('pnext').innerHTML = '<button type="button" class="btn" id="pn">' + (last ? 'Start over' : 'Next one') + '</button>';
+    $('pn').addEventListener('click', function () { pidx = last ? 0 : pidx + 1; drawPulse(); });
+  }
+
+  $('bScatter').addEventListener('click', function () { setMode('scatter'); });
+  $('bBar').addEventListener('click', function () { setMode('bar'); });
+
+  drawCode(); drawExplain(); drawChart(); drawPulse();
+})();
+</script>
+</body>
+</html>
