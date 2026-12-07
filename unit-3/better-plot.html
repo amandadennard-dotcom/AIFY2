@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make the plot better</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 20px; }
+p { margin: 0 0 12px; }
+code { font-family: 'Courier New', monospace; font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.grid { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; margin-top: 14px; }
+.left { flex: 1 1 400px; min-width: 300px; }
+.right { flex: 1 1 340px; min-width: 300px; }
+.plotbox { background: #F7F7FB; border-radius: 10px; padding: 12px; }
+.note { color: #222222; margin: 6px 0 0; }
+
+.fixes { border: 1px solid #ACA8EA; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+.fixes legend { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; font-weight: 700; color: #1F1976; padding: 0 6px; }
+.fix { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.fix input { width: 22px; height: 22px; accent-color: #4C42CF; margin: 0; flex: none; }
+.fix label { cursor: pointer; }
+.lim { margin-top: 6px; border-top: 1px solid #E4E2F8; padding-top: 8px; }
+.lim p { margin: 0 0 4px; font-weight: 600; color: #1F1976; }
+.lim .fix { padding: 3px 0; }
+input:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.msg { background: #D5EFFF; color: #06338D; border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; min-height: 64px; }
+.msg p { margin: 0; }
+
+.goals { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.goal { background: #F7F7FB; border-radius: 8px; padding: 8px 12px; border-left: 4px solid #ACA8EA; }
+.goal.done { background: #CCF1D0; color: #003F25; border-left-color: #003F25; }
+.goal .gt { font-weight: 700; }
+.goal.done .gt::after { content: " \2713"; }
+
+.codebox { background: #F7F7FB; border-radius: 10px; padding: 10px 12px; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.6; }
+.codebox .l { white-space: pre-wrap; word-break: break-word; padding: 0 6px; border-left: 4px solid transparent; min-height: 22px; }
+.codebox .l.new { background: #E4E2F8; border-left-color: #4C42CF; }
+.all { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; border-radius: 8px; padding: 10px 14px; margin-top: 14px; }
+.all p { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Make the plot better</h1>
+  <p>This plot compares quiz scores and study time for two classes. It works, but it isn't very good yet. Turn on each fix and watch the plot, the code, and the three goals: clarity, accessibility, and honesty. The data is sample data, made up for this activity.</p>
+
+  <div class="grid">
+    <div class="left">
+      <div class="plotbox" id="plotbox"></div>
+      <p class="note" id="plotnote"></p>
+    </div>
+
+    <div class="right">
+      <fieldset class="fixes">
+        <legend>Fixes</legend>
+        <div class="fix"><input type="checkbox" id="fTitle"><label for="fTitle">Add a title</label></div>
+        <div class="fix"><input type="checkbox" id="fLabels"><label for="fLabels">Label both axes</label></div>
+        <div class="fix"><input type="checkbox" id="fLegend"><label for="fLegend">Add a legend</label></div>
+        <div class="fix"><input type="checkbox" id="fColor"><label for="fColor">Change the colors</label></div>
+        <div class="fix"><input type="checkbox" id="fMarker"><label for="fMarker">Change the markers</label></div>
+        <div class="lim" role="radiogroup" aria-labelledby="limhead">
+          <p id="limhead">Vertical axis limits</p>
+          <div class="fix"><input type="radio" name="lim" id="lAuto" value="auto" checked><label for="lAuto">Automatic</label></div>
+          <div class="fix"><input type="radio" name="lim" id="lZoom" value="zoom"><label for="lZoom">6 to 9</label></div>
+          <div class="fix"><input type="radio" name="lim" id="lTrue" value="true"><label for="lTrue">0 to 10</label></div>
+        </div>
+      </fieldset>
+
+      <div class="msg" id="msg" aria-live="polite"><p>Turn on a fix to see what it does.</p></div>
+
+      <div class="goals" id="goals" aria-label="Progress on the three goals"></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:16px;">The code so far</h2>
+  <div class="codebox" id="code" role="group" aria-label="The program with the fixes you turned on"></div>
+
+  <div class="all" id="all" hidden><p><strong>All three goals met.</strong> Each goal needed a different kind of code: labels for clarity, color and marker for accessibility, and limits for honesty. Turn fixes off and on again to see what each one changes.</p></div>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var G1 = { x: [1, 2, 3, 4, 5, 6, 7, 8], y: [6.2, 6.6, 7.0, 7.3, 7.8, 8.0, 8.4, 8.8] };
+  var G2 = { x: [1, 2, 3, 4, 5, 6, 7, 8], y: [6.0, 6.3, 6.5, 6.9, 7.1, 7.4, 7.6, 7.9] };
+  var LIMS = {
+    auto: { lo: 5.86, hi: 8.94, ticks: [6, 7, 8] },
+    zoom: { lo: 6, hi: 9, ticks: [6, 7, 8, 9] },
+    'true': { lo: 0, hi: 10, ticks: [0, 2, 4, 6, 8, 10] }
+  };
+  var st = { title: false, labels: false, legend: false, color: false, marker: false, lim: 'auto' };
+
+  var MSG = {
+    title: ['Title added. A viewer can now tell what the plot is about at a glance. This helps clarity.', 'Title removed.'],
+    labels: ['Axis labels added. Now it is clear what each axis measures. This helps clarity.', 'Axis labels removed.'],
+    legend: ['Legend added. Without it, nothing says which group is which. This helps clarity.', 'Legend removed.'],
+    color: ['Colors changed to one dark and one light. Two similar colors are hard to tell apart. This helps accessibility.', 'Colors changed back to two similar dark colors.'],
+    marker: ['Markers changed to a dot and a star. Now the plot does not rely on color alone. This helps accessibility.', 'Both groups use the same marker again.'],
+    auto: 'Automatic limits. The plot zooms in to fit the data, which is handy for exploring, but small differences can look big.',
+    zoom: 'Limits of 6 to 9. The gap between the classes looks large, but the scores differ by less than 1 point on a 10-point scale. This can exaggerate the story, so it is less honest.',
+    'true': 'Limits of 0 to 10. This matches the real scale of the quiz, so the gap looks as big as it really is. This helps honesty.'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var live = $('live');
+  function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); }
+
+  function star(cx, cy, R, r) {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? R : r;
+      pts.push((cx + rad * Math.cos(ang)).toFixed(1) + ',' + (cy + rad * Math.sin(ang)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  function drawPlot() {
+    var W = 440, H = 340;
+    var L = 58, R = 16, T = st.title ? 44 : 16, B = st.labels ? 58 : 38;
+    var pw = W - L - R, ph = H - T - B;
+    var lim = LIMS[st.lim];
+    var xmax = 9;
+    function px(x) { return L + x / xmax * pw; }
+    function py(y) { return T + ph - (y - lim.lo) / (lim.hi - lim.lo) * ph; }
+    var c1 = '#4C42CF', c2 = st.color ? '#ACA8EA' : '#1F1976';
+    var s = '';
+    s += '<rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="#FFFFFF" stroke="#1F1976" stroke-width="2"/>';
+    lim.ticks.forEach(function (t) {
+      var y = py(t);
+      s += '<line x1="' + L + '" y1="' + y + '" x2="' + (L + pw) + '" y2="' + y + '" stroke="#E4E2F8" stroke-width="1"/>';
+      s += '<text x="' + (L - 8) + '" y="' + (y + 5) + '" text-anchor="end" font-size="16" fill="#222222">' + t + '</text>';
+    });
+    [0, 3, 6, 9].forEach(function (t) {
+      s += '<text x="' + px(t) + '" y="' + (T + ph + 22) + '" text-anchor="middle" font-size="16" fill="#222222">' + t + '</text>';
+    });
+    function pts(g, kind, color) {
+      var out = '';
+      g.x.forEach(function (x, i) {
+        var cx = px(x), cy = py(g.y[i]);
+        if (kind === 'star') out += '<polygon points="' + star(cx, cy, 10, 4.2) + '" fill="' + color + '" stroke="#1F1976" stroke-width="1.5"/>';
+        else out += '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="' + color + '" stroke="#1F1976" stroke-width="1.5"/>';
+      });
+      return out;
+    }
+    s += pts(G1, 'dot', c1);
+    s += pts(G2, st.marker ? 'star' : 'dot', c2);
+    if (st.title) s += '<text x="' + (L + pw / 2) + '" y="26" text-anchor="middle" font-size="18" font-weight="700" fill="#1F1976">Quiz Scores and Study Time</text>';
+    if (st.labels) {
+      s += '<text x="' + (L + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="16" fill="#222222">Hours Studied</text>';
+      s += '<text x="14" y="' + (T + ph / 2) + '" text-anchor="middle" font-size="16" fill="#222222" transform="rotate(-90 14 ' + (T + ph / 2) + ')">Quiz Score (out of 10)</text>';
+    }
+    if (st.legend) {
+      var lx = L + pw - 190, ly = T + ph - 74;
+      s += '<rect x="' + lx + '" y="' + ly + '" width="180" height="64" rx="6" fill="#FFFFFF" stroke="#ACA8EA" stroke-width="2"/>';
+      s += '<circle cx="' + (lx + 20) + '" cy="' + (ly + 20) + '" r="6" fill="' + c1 + '" stroke="#1F1976" stroke-width="1.5"/>';
+      s += '<text x="' + (lx + 36) + '" y="' + (ly + 26) + '" font-size="16" fill="#222222">Morning class</text>';
+      if (st.marker) s += '<polygon points="' + star(lx + 20, ly + 44, 10, 4.2) + '" fill="' + c2 + '" stroke="#1F1976" stroke-width="1.5"/>';
+      else s += '<circle cx="' + (lx + 20) + '" cy="' + (ly + 44) + '" r="6" fill="' + c2 + '" stroke="#1F1976" stroke-width="1.5"/>';
+      s += '<text x="' + (lx + 36) + '" y="' + (ly + 50) + '" font-size="16" fill="#222222">Afternoon class</text>';
+    }
+    var desc = 'Scatter plot of quiz score against hours studied for two classes, both trending upward. ' +
+      (st.title ? 'It has a title. ' : 'It has no title. ') +
+      (st.labels ? 'Both axes are labeled. ' : 'The axes are not labeled. ') +
+      (st.legend ? 'A legend names the two classes. ' : 'There is no legend. ') +
+      (st.marker ? 'One class uses dots and the other uses stars. ' : 'Both classes use dots. ') +
+      'The vertical axis runs from ' + (st.lim === 'true' ? '0 to 10.' : st.lim === 'zoom' ? '6 to 9.' : 'about 6 to 9, chosen automatically.');
+    $('plotbox').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(desc) + '" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  }
+
+  function drawCode() {
+    var rows = [];
+    rows.push(['import matplotlib.pyplot as plt', false]);
+    rows.push(['', false]);
+    rows.push(['# morning_hours, morning_scores, afternoon_hours, and afternoon_scores are lists', false]);
+    rows.push(['', false]);
+    rows.push(['plt.scatter(morning_hours, morning_scores' + (st.color ? ', color="#4C42CF"' : '') + (st.marker ? ', marker="."' : '') + ')', st.color || st.marker]);
+    rows.push(['plt.scatter(afternoon_hours, afternoon_scores' + (st.color ? ', color="#ACA8EA"' : '') + (st.marker ? ', marker="*"' : '') + ')', st.color || st.marker]);
+    if (st.title || st.labels || st.legend || st.lim !== 'auto') rows.push(['', false]);
+    if (st.title) rows.push(['plt.title("Quiz Scores and Study Time", size="large")', true]);
+    if (st.labels) {
+      rows.push(['plt.xlabel("Hours Studied", size="medium")', true]);
+      rows.push(['plt.ylabel("Quiz Score (out of 10)", size="medium")', true]);
+    }
+    if (st.legend) rows.push(['plt.legend(["Morning class", "Afternoon class"])', true]);
+    if (st.lim === 'zoom') rows.push(['plt.ylim((6, 9))', true]);
+    if (st.lim === 'true') rows.push(['plt.ylim((0, 10))', true]);
+    rows.push(['', false]);
+    rows.push(['plt.show()', false]);
+    $('code').innerHTML = rows.map(function (r) {
+      return '<div class="l' + (r[1] ? ' new' : '') + '">' + (r[0] ? esc(r[0]) : '&nbsp;') + '</div>';
+    }).join('');
+  }
+
+  function drawGoals() {
+    var c = (st.title ? 1 : 0) + (st.labels ? 1 : 0) + (st.legend ? 1 : 0);
+    var a = (st.color ? 1 : 0) + (st.marker ? 1 : 0);
+    var h = st.lim === 'true' ? 1 : 0;
+    var goals = [
+      { n: 'Clarity', d: c + ' of 3 label fixes', ok: c === 3 },
+      { n: 'Accessibility', d: a + ' of 2 style fixes', ok: a === 2 },
+      { n: 'Honesty', d: h + ' of 1 limit fix', ok: h === 1 }
+    ];
+    $('goals').innerHTML = goals.map(function (g) {
+      return '<div class="goal' + (g.ok ? ' done' : '') + '"><div class="gt">' + g.n + '</div><div>' + g.d + (g.ok ? ', goal met' : '') + '</div></div>';
+    }).join('');
+    $('all').hidden = !(goals[0].ok && goals[1].ok && goals[2].ok);
+  }
+
+  function render() { drawPlot(); drawCode(); drawGoals(); }
+
+  function say(text) {
+    $('msg').innerHTML = '<p>' + esc(text) + '</p>';
+    announce(text);
+  }
+
+  [['fTitle', 'title'], ['fLabels', 'labels'], ['fLegend', 'legend'], ['fColor', 'color'], ['fMarker', 'marker']].forEach(function (p) {
+    $(p[0]).addEventListener('change', function (e) {
+      st[p[1]] = e.target.checked;
+      render();
+      say(MSG[p[1]][e.target.checked ? 0 : 1]);
+    });
+  });
+  ['lAuto', 'lZoom', 'lTrue'].forEach(function (id) {
+    $(id).addEventListener('change', function (e) {
+      if (!e.target.checked) return;
+      st.lim = e.target.value;
+      render();
+      say(MSG[st.lim]);
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
