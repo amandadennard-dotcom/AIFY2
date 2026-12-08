@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restore the archive by hand</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0 0 12px; }
+code { font-family: 'Courier New', monospace; font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.brief { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+.brief p { margin: 0; }
+
+.card { border: 1px solid #ACA8EA; border-radius: 10px; padding: 16px; margin: 16px 0; }
+.rules { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.tog { text-align: left; background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+.tog:hover { background: #E4E2F8; }
+.tog[aria-pressed="true"] { background: #4C42CF; color: #FFFFFF; }
+.tog .st { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.tog:focus-visible, .opt:focus-visible, .btn:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.note { border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.note p { margin: 0; }
+.note.info { background: #D5EFFF; color: #06338D; }
+.note.warn { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+.note.good { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+
+.lead { font-weight: 600; color: #1F1976; margin: 0 0 8px; }
+.tot { display: grid; grid-template-columns: 190px 1fr 44px; gap: 10px; align-items: center; margin: 4px 0; }
+.track { background: #F7F7FB; border-radius: 4px; height: 18px; overflow: hidden; }
+.bar { height: 18px; border-radius: 4px; background: #ACA8EA; }
+.bar.top { background: #4C42CF; }
+.nm { overflow-wrap: anywhere; }
+.nm.top { font-weight: 700; color: #1F1976; }
+.nv { font-weight: 600; text-align: right; }
+
+.tablewrap { overflow-x: auto; margin: 8px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 480px; }
+caption { text-align: left; font-weight: 600; color: #1F1976; padding-bottom: 6px; }
+th, td { border: 1px solid #ACA8EA; padding: 4px 10px; text-align: left; }
+th { background: #E4E2F8; color: #1F1976; }
+tr.off td { background: #F7F7FB; color: #4A4A4A; }
+tr.lost td { background: #FFE3CE; color: #611D00; }
+tr.skip td { background: #F7F7FB; color: #4A4A4A; text-decoration: line-through; }
+tr.skip td.stat { text-decoration: none; }
+.was { font-size: 16px; color: #4C42CF; }
+
+.recap { background: #F7F7FB; border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.recap p { margin: 0 0 6px; }
+.recap p:last-child { margin: 0; }
+
+.pulse { border: 2px solid #4C42CF; border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.pulse .tag { font-weight: 700; color: #4C42CF; margin: 0 0 4px; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; color: #222222; cursor: pointer; }
+.opt:hover:not([aria-disabled="true"]) { border-color: #4C42CF; }
+.opt.right { background: #CCF1D0; border-color: #003F25; color: #003F25; font-weight: 600; }
+.opt.wrong { background: #FFE3CE; border-color: #F46800; color: #611D00; }
+.opt[aria-disabled="true"] { cursor: default; }
+.reply { border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+@media (max-width: 560px) { .tot { grid-template-columns: 120px 1fr 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Restore the archive by hand</h1>
+
+  <div class="brief">
+    <p><strong>The question:</strong> At which site did the Kramer Expedition find the most artifacts? Three logbooks hold the answer, but they are scattered, damaged, and inconsistent. Turn each cleaning rule on and watch the totals change. The temperature column is left out because the question only asks about artifacts.</p>
+  </div>
+
+  <section class="card" aria-labelledby="rh">
+    <h2 id="rh">Restoration rules</h2>
+    <div class="rules" id="rules" role="group" aria-labelledby="rh"></div>
+    <p id="rulehint" class="sr">Switch the rules on in any order.</p>
+  </section>
+
+  <section class="card" aria-labelledby="th" aria-live="off">
+    <h2 id="th">What the data says now</h2>
+    <div id="notes"></div>
+    <p class="lead" id="lead"></p>
+    <div id="totals"></div>
+  </section>
+
+  <div id="after"></div>
+
+  <section aria-labelledby="dh">
+    <h2 id="dh">The logbook entries</h2>
+    <div class="tablewrap" id="tablewrap"></div>
+  </section>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var ROWS = [
+    { b: 1, day: 1,  site: 'River Gate',        n: 28 },
+    { b: 1, day: 2,  site: 'Temple of the Sun', n: 9 },
+    { b: 1, day: 3,  site: 'Broken Causeway',   n: 4 },
+    { b: 1, day: 5,  site: 'River Gate',        n: 6 },
+    { b: 1, day: 7,  site: 'Temple of the Sun', n: 8 },
+    { b: 1, day: 9,  site: 'Broken Causeway',   n: 2 },
+    { b: 1, day: 13, site: 'Broken Causeway',   n: 1 },
+    { b: 2, day: 3,  site: 'Sun Temple',        n: 10 },
+    { b: 2, day: 4,  site: 'River Gate',        n: 8 },
+    { b: 2, day: 5,  site: 'Causeway',          n: 15 },
+    { b: 2, day: 8,  site: 'Sun Temple',        n: 9 },
+    { b: 2, day: 10, site: 'Causeway',          n: 3 },
+    { b: 2, day: 11, site: 'River Gate',        n: 0 },
+    { b: 2, day: 14, site: 'Causeway',          n: 2 },
+    { b: 3, day: 6,  site: 'sun temple',        n: 11 },
+    { b: 3, day: 7,  site: 'river gate',        n: 5 },
+    { b: 3, day: 8,  site: 'sun temple',        n: 12 },
+    { b: 3, day: 9,  site: 'broken causeway',   n: null },
+    { b: 3, day: 11, site: 'sun temple',        n: null },
+    { b: 3, day: 14, site: 'river gate',        n: null },
+    { b: 3, day: 15, site: 'broken causeway',   n: 24 }
+  ];
+  var CANON = { 'River Gate': 'River Gate', 'river gate': 'River Gate', 'Temple of the Sun': 'Temple of the Sun', 'Sun Temple': 'Temple of the Sun', 'sun temple': 'Temple of the Sun', 'Broken Causeway': 'Broken Causeway', 'Causeway': 'Broken Causeway', 'broken causeway': 'Broken Causeway' };
+  var RULES = [
+    { k: 'combine', t: 'Rule 1: Combine the logbooks into one source' },
+    { k: 'skip', t: 'Rule 2: Skip the lost data' },
+    { k: 'std', t: 'Rule 3: Standardize the site names' }
+  ];
+  var on = { combine: false, skip: false, std: false };
+  var pulseDone = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var live = $('live');
+  function say(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function allOn() { return on.combine && on.skip && on.std; }
+
+  function compute() {
+    var inc = ROWS.filter(function (r) { return on.combine || r.b === 1; });
+    var totals = {}, lostIn = 0;
+    inc.forEach(function (r) {
+      if (r.n === null) { if (!on.skip) lostIn++; return; }
+      var name = on.std ? CANON[r.site] : r.site;
+      totals[name] = (totals[name] || 0) + r.n;
+    });
+    // names that appear even if all their counted rows are zero or lost
+    inc.forEach(function (r) { var name = on.std ? CANON[r.site] : r.site; if (!(name in totals)) totals[name] = 0; });
+    var list = Object.keys(totals).map(function (k) { return { name: k, v: totals[k] }; });
+    list.sort(function (a, b) { return b.v - a.v || (a.name < b.name ? -1 : 1); });
+    return { inc: inc, list: list, lostIn: lostIn };
+  }
+
+  function renderRules() {
+    var box = $('rules');
+    box.innerHTML = '';
+    RULES.forEach(function (r) {
+      var b = el('button', 'tog');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on[r.k] ? 'true' : 'false');
+      b.appendChild(el('span', null, r.t));
+      b.appendChild(el('span', 'st', on[r.k] ? 'On ✓' : 'Off'));
+      b.addEventListener('click', function () {
+        on[r.k] = !on[r.k];
+        render();
+        say(r.t + (on[r.k] ? ' turned on.' : ' turned off.') + ' ' + $('lead').textContent);
+        var again = $('rules').querySelectorAll('.tog')[RULES.indexOf(r)];
+        if (again) again.focus();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderResults() {
+    var c = compute();
+    var notes = $('notes');
+    notes.innerHTML = '';
+    var src = on.combine ? 'all three logbooks' : 'Logbook 1 only';
+    var n1 = el('div', 'note info'); n1.appendChild(el('p', null, 'Your data: ' + c.inc.length + ' entries from ' + src + '.'));
+    notes.appendChild(n1);
+
+    var msgs = [];
+    if (!on.combine) msgs.push(['info', 'Only Logbook 1 is in your data, so the answer depends on which logbook you happened to trust.']);
+    if (on.std && !on.combine) msgs.push(['info', 'Logbook 1 already uses one spelling per site, so Rule 3 changes nothing yet.']);
+    if (on.skip && !on.combine) msgs.push(['info', 'Logbook 1 has no lost entries, so Rule 2 changes nothing yet. The lost entries are in Logbook 3.']);
+    if (on.combine && !on.std) {
+      var distinct = {}; c.inc.forEach(function (r) { distinct[r.site] = 1; });
+      msgs.push(['warn', 'The same three sites appear under ' + Object.keys(distinct).length + ' different names, so each site’s artifacts are split across several rows below.']);
+    }
+    if (c.lostIn > 0) msgs.push(['warn', c.lostIn + ' lost entries are in your data and have no rule yet. In Python, calling int("") on a lost value would stop the program with a ValueError, so these totals are not final.']);
+    msgs.forEach(function (m) { var d = el('div', 'note ' + m[0]); d.appendChild(el('p', null, m[1])); notes.appendChild(d); });
+    if (allOn()) { var g = el('div', 'note good'); g.appendChild(el('p', null, 'All three rules are on. Every logbook is in one dataset, the lost entries are skipped, and each site has one name.')); notes.appendChild(g); }
+
+    var top = c.list[0];
+    $('lead').textContent = 'Most artifacts so far: ' + top.name + ' with ' + top.v + '.';
+    var t = $('totals'); t.innerHTML = '';
+    c.list.forEach(function (r, i) {
+      var row = el('div', 'tot');
+      row.appendChild(el('span', 'nm' + (i === 0 ? ' top' : ''), (i === 0 ? '★ ' : '') + r.name));
+      var tr = el('div', 'track'); tr.setAttribute('aria-hidden', 'true');
+      var bar = el('div', 'bar' + (i === 0 ? ' top' : '')); bar.style.width = Math.min(100, r.v / 60 * 100) + '%';
+      tr.appendChild(bar); row.appendChild(tr);
+      row.appendChild(el('span', 'nv', String(r.v)));
+      t.appendChild(row);
+    });
+  }
+
+  function renderTable() {
+    var wrap = $('tablewrap');
+    wrap.innerHTML = '';
+    var table = el('table');
+    table.appendChild(el('caption', null, 'All 21 logbook entries and what each rule does to them'));
+    var thead = el('thead'); var hr = el('tr');
+    ['Logbook', 'Day', 'Site', 'Artifacts', 'Status'].forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = el('tbody');
+    ROWS.forEach(function (r) {
+      var tr = el('tr');
+      var status;
+      if (!on.combine && r.b !== 1) { tr.className = 'off'; status = 'Not in your data yet'; }
+      else if (r.n === null && !on.skip) { tr.className = 'lost'; status = 'Lost, no rule yet'; }
+      else if (r.n === null && on.skip) { tr.className = 'skip'; status = 'Skipped'; }
+      else status = 'Counted';
+      tr.appendChild(el('td', null, String(r.b)));
+      tr.appendChild(el('td', null, String(r.day)));
+      var sc = el('td');
+      var show = (on.std && (on.combine || r.b === 1)) ? CANON[r.site] : r.site;
+      sc.appendChild(document.createTextNode(show));
+      if (show !== r.site) { sc.appendChild(document.createTextNode(' ')); sc.appendChild(el('span', 'was', '(was ' + r.site + ')')); }
+      tr.appendChild(sc);
+      tr.appendChild(el('td', null, r.n === null ? 'lost' : String(r.n)));
+      tr.appendChild(el('td', 'stat', status));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    wrap.appendChild(table);
+  }
+
+  function renderAfter() {
+    var a = $('after');
+    if (!allOn()) { a.innerHTML = ''; return; }
+    if (a.childNodes.length) return;
+
+    var rc = el('section', 'recap');
+    rc.setAttribute('aria-labelledby', 'rch');
+    var h = el('h3', null, 'Three rules, three Python moves'); h.id = 'rch';
+    rc.appendChild(h);
+    [['Combine the logbooks', 'Read each file and add its rows to one list.'], ['Skip the lost data', 'Use an if statement and continue to skip empty values.'], ['Standardize the site names', 'Use if statements with or to turn each variant into one name.']].forEach(function (x) {
+      var p = el('p'); var s = el('strong', null, x[0] + ': '); p.appendChild(s); p.appendChild(document.createTextNode(x[1])); rc.appendChild(p);
+    });
+    a.appendChild(rc);
+
+    var p = el('section', 'pulse');
+    p.setAttribute('aria-labelledby', 'ph');
+    p.appendChild(el('p', 'tag', '◆ Quick check'));
+    var ph = el('h3', null, 'A student says: "We cleaned the data, so Temple of the Sun is definitely the answer."'); ph.id = 'ph';
+    p.appendChild(ph);
+    p.appendChild(el('p', null, 'How do you respond?'));
+    var opts = el('div', 'opts'); opts.setAttribute('role', 'group'); opts.setAttribute('aria-labelledby', 'ph');
+    var reply = el('div');
+    var choices = [
+      { t: 'It is the best-supported answer, but not a certain one. We made choices, and the lost entries could have changed it.', ok: true, r: 'Yes. Skipping lost entries and merging names were reasonable choices, but they were choices. Three entries are still unknown, so the honest claim is that Temple of the Sun is best supported by the data we have.' },
+      { t: 'Right. Cleaned data is always correct data.', ok: false, r: 'Not quite. Cleaning removes problems you can see, but every rule is a judgment call, and nothing can restore the three lost entries.' },
+      { t: 'No. Because some data was skipped, the answer cannot be used.', ok: false, r: 'Not quite. Skipping the lost entries was a defensible choice. The goal is to name the limit honestly, not to throw out the result.' }
+    ];
+    choices.forEach(function (o) {
+      var b = el('button', 'opt', o.t);
+      b.type = 'button';
+      b.setAttribute('aria-disabled', 'false');
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        if (o.ok) {
+          var all = opts.querySelectorAll('.opt');
+          for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-disabled', 'true');
+          b.classList.add('right');
+        } else { b.classList.add('wrong'); b.setAttribute('aria-disabled', 'true'); }
+        reply.innerHTML = '';
+        var rr = el('div', 'reply ' + (o.ok ? 'ok' : 'retry'));
+        rr.appendChild(el('p', null, o.r));
+        reply.appendChild(rr);
+        say(o.ok ? 'Correct.' : 'Not quite. Try another answer.');
+      });
+      opts.appendChild(b);
+    });
+    p.appendChild(opts); p.appendChild(reply);
+    a.appendChild(p);
+  }
+
+  function render() { renderRules(); renderResults(); renderTable(); renderAfter(); }
+  render();
+})();
+</script>
+</body>
+</html>

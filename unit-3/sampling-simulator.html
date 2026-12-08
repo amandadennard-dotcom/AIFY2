@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who ends up in the sample?</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.brief { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+.brief p { margin: 0 0 6px; }
+.brief p:last-child { margin: 0; }
+
+.card { border: 1px solid #ACA8EA; border-radius: 10px; padding: 16px; margin: 16px 0; }
+.count { font-weight: 600; color: #4C42CF; margin: 0 0 8px; }
+
+.picker { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+.tog { background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.tog:hover { background: #E4E2F8; }
+.tog[aria-pressed="true"] { background: #4C42CF; color: #FFFFFF; }
+.tog:focus-visible, .opt:focus-visible, .btn:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.plan { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 12px; }
+.plan dt { font-weight: 600; color: #1F1976; }
+.plan dd { margin: 0; }
+
+.q { font-weight: 600; margin: 12px 0 8px; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; color: #222222; cursor: pointer; }
+.opt:hover:not([aria-disabled="true"]) { border-color: #4C42CF; }
+.opt.right { background: #CCF1D0; border-color: #003F25; color: #003F25; font-weight: 600; }
+.opt.wrong { background: #FFE3CE; border-color: #F46800; color: #611D00; }
+.opt[aria-disabled="true"] { cursor: default; }
+
+.reply { border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; min-width: 28px; padding: 0 4px; text-align: center; border-radius: 4px; border: 2px solid #ACA8EA; background: #F7F7FB; color: #1F1976; font-weight: 600; }
+.swatch.in { background: #4C42CF; border-color: #4C42CF; color: #FFFFFF; }
+
+.hl { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+.hl .lab { font-weight: 600; }
+
+.roster { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.cell { border: 2px solid #ACA8EA; background: #F7F7FB; color: #1F1976; border-radius: 8px; padding: 6px 8px; text-align: center; font-weight: 600; min-height: 40px; }
+.cell.in { background: #4C42CF; border-color: #4C42CF; color: #FFFFFF; }
+.cell.mark { outline: 3px solid #003F25; outline-offset: 1px; }
+
+.cmp { margin: 8px 0 14px; }
+.row { border-top: 1px solid #E4E2F8; padding: 10px 0; }
+.row:first-child { border-top: 0; }
+.row .name { font-weight: 600; color: #1F1976; margin: 0 0 4px; }
+.line { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 10px; margin: 2px 0; }
+.track { background: #F7F7FB; border-radius: 4px; height: 16px; overflow: hidden; }
+.bar { height: 16px; border-radius: 4px; }
+.bar.school { background: #ACA8EA; }
+.bar.sample { background: #4C42CF; }
+.num { font-weight: 600; text-align: right; }
+.gap { display: inline-block; background: #FFE3CE; color: #611D00; border-radius: 6px; padding: 0 8px; font-weight: 600; margin-top: 4px; }
+
+.verdict { border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+.verdict.biased { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+.verdict.rep { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.verdict h3 { color: inherit; margin: 0 0 6px; }
+.verdict p { margin: 0 0 6px; }
+.verdict p:last-child { margin: 0; }
+
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+.who div { background: #F7F7FB; border-radius: 8px; padding: 10px 14px; }
+.who .t { font-weight: 700; color: #1F1976; margin: 0 0 4px; }
+.who p { margin: 0; }
+@media (max-width: 560px) { .who { grid-template-columns: 1fr; } .line { grid-template-columns: 90px 1fr 52px; } }
+
+.btn { background: #4C42CF; color: #FFFFFF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 8px; }
+.btn:hover { background: #1F1976; border-color: #1F1976; }
+
+.checks { background: #D5EFFF; color: #06338D; border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.checks h3 { color: #06338D; }
+.checks p { margin: 0 0 6px; }
+.checks p:last-child { margin: 0; }
+.pulse { border: 2px solid #4C42CF; border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.pulse .tag { font-weight: 700; color: #4C42CF; margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Who ends up in the sample?</h1>
+
+  <div class="brief">
+    <p><strong>Research question:</strong> How do sleep and screen time relate to academic performance?</p>
+    <p>You have $100 and pay each student $5, so you can survey 20 students. Your school has 40 students here to keep the picture readable. Pick a strategy, predict who it will miss, then see who actually ends up in your sample.</p>
+  </div>
+
+  <section class="card" aria-labelledby="pickh">
+    <h2 id="pickh">Pick a sampling strategy</h2>
+    <p class="count" id="progress">Strategies tried: 0 of 4</p>
+    <div class="picker" id="picker" role="group" aria-labelledby="pickh"></div>
+  </section>
+
+  <section class="card" id="stage" aria-labelledby="stagehead" hidden></section>
+
+  <div id="final"></div>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var D = {
+    grade: [9,9,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,11,11,11,11,12,12,12,12,12,12,12,12,12,12],
+    long: [0,1,0,0,0,0,1,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,1,1,1,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0],
+    heavy: [1,0,1,0,0,0,1,0,1,0,1,1,1,1,1,0,1,1,0,0,0,1,1,1,1,1,0,1,0,0,0,0,1,0,1,1,0,1,1,0],
+    arr: [0,2,4,5,8,10,12,16,17,18,20,21,25,28,30,34,35,37,38,39],
+    soc: [0,2,4,5,6,11,12,13,14,16,17,21,24,25,27,32,34,35,37,38],
+    fr: [0,8,9,10,11,13,14,15,16,17,18,19,20,22,23,24,25,28,29,31],
+    rnd: [2,4,6,7,9,10,11,14,15,18,20,22,24,27,29,30,31,34,35,38]
+  };
+  var N = 40;
+
+  var METRICS = [
+    { k: 'long',  tag: 'Long commute',        who: 'students with a long commute', test: function (i) { return D.long[i] === 1; } },
+    { k: 'heavy', tag: 'Heavy evening online', who: 'heavy evening social media users', test: function (i) { return D.heavy[i] === 1; } },
+    { k: 'g10',   tag: 'Grade 10',             who: '10th graders', test: function (i) { return D.grade[i] === 10; } },
+    { k: 'g12',   tag: 'Grade 12',             who: '12th graders', test: function (i) { return D.grade[i] === 12; } }
+  ];
+
+  var PRED = [
+    { k: 'long',   t: 'Students with a long commute' },
+    { k: 'light',  t: 'Students who rarely use social media in the evening' },
+    { k: 'circle', t: 'Students outside my friend circle, such as other grades' },
+    { k: 'none',   t: 'No group in particular' }
+  ];
+
+  var STRATS = [
+    { id: 'arr', name: 'First 20 to arrive', when: 'Before the first bell', where: 'At the school entrance', how: 'Ask the first 20 students who arrive the three questions.',
+      ins: 'Students who arrive early, such as walkers and students on short bus routes.',
+      miss: 'Students who arrive late: a long bus route, a long walk, dropping off a younger sibling, or a morning job.',
+      ans: 'long', yes: 'Yes. Students who arrive late are the ones this strategy leaves out, and a long commute is a common reason.', no: 'Not quite. The one to watch for here is students with a long commute, because they arrive after the first 20.' },
+    { id: 'soc', name: 'Social media post', when: 'In the evening, after school', where: 'Online', how: 'Post your questions on social media. Use the first 20 responses from students who go to your school.',
+      ins: 'Students who like social media or spend a lot of time on it.',
+      miss: 'Students who do not spend much time online, or who are asleep when the post goes up.',
+      ans: 'light', yes: 'Yes. Students who are rarely online in the evening are unlikely to see the post in time to answer.', no: 'Not quite. The one to watch for here is students who rarely use social media in the evening, because they are unlikely to see the post.' },
+    { id: 'fr', name: 'Ask your friends', when: 'During lunch', where: 'In the cafeteria, at your usual table', how: 'Ask your friends to answer. Then ask them to pass the questions on to their friends until you reach 20 responses.',
+      ins: 'People you know well, or friends of people you know well.',
+      miss: 'People outside your social circle, such as students in other grade levels or other classes.',
+      ans: 'circle', yes: 'Yes. A chain of friends tends to stay inside one group, so students outside it rarely get asked.', no: 'Not quite. The one to watch for here is students outside your friend circle, because the questions only travel from friend to friend.' },
+    { id: 'rnd', name: 'Random draw from the roster', when: 'Any day', where: 'The school roster', how: 'Number every student on the roster, then draw 20 numbers from a hat. Track down each student you draw.',
+      ins: 'Any student on the roster. Everyone has the same chance of being drawn.',
+      miss: 'No group is built in to be missed, although chance can still leave some students out.',
+      ans: 'none', yes: 'Yes. Every student has the same chance, so no group is left out on purpose.', no: 'Not quite. Every student has the same chance of being drawn, so no group in particular is left out.' }
+  ];
+
+  var viewed = {};
+  var cur = null;
+  var hlKey = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var live = $('live');
+  function say(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function pctOf(set, test) { var c = 0; set.forEach(function (i) { if (test(i)) c++; }); return Math.round(100 * c / set.length); }
+  function allIdx() { var a = []; for (var i = 0; i < N; i++) a.push(i); return a; }
+
+  function renderPicker() {
+    var p = $('picker');
+    p.innerHTML = '';
+    STRATS.forEach(function (s) {
+      var b = el('button', 'tog', s.name + (viewed[s.id] ? ' ✓' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', cur === s.id ? 'true' : 'false');
+      b.addEventListener('click', function () { choose(s.id); });
+      p.appendChild(b);
+    });
+    var n = Object.keys(viewed).length;
+    $('progress').textContent = 'Strategies tried: ' + n + ' of 4';
+  }
+
+  function choose(id) {
+    cur = id;
+    hlKey = null;
+    renderPicker();
+    renderStage();
+    var s = STRATS.filter(function (x) { return x.id === id; })[0];
+    say(s.name + ' selected. Predict who this strategy will miss.');
+  }
+
+  function renderStage() {
+    var s = STRATS.filter(function (x) { return x.id === cur; })[0];
+    var st = $('stage');
+    st.hidden = false;
+    st.innerHTML = '';
+    var h = el('h2', null, s.name);
+    h.id = 'stagehead';
+    st.appendChild(h);
+
+    var dl = el('dl', 'plan');
+    [['When', s.when], ['Where', s.where], ['How', s.how]].forEach(function (r) {
+      dl.appendChild(el('dt', null, r[0]));
+      dl.appendChild(el('dd', null, r[1]));
+    });
+    st.appendChild(dl);
+
+    var q = el('p', 'q', 'Before you run it: who is this strategy most likely to miss?');
+    q.id = 'predq';
+    st.appendChild(q);
+    var opts = el('div', 'opts');
+    opts.setAttribute('role', 'group');
+    opts.setAttribute('aria-labelledby', 'predq');
+    var reply = el('div');
+    reply.id = 'predreply';
+    var result = el('div');
+    result.id = 'result';
+    PRED.forEach(function (o) {
+      var b = el('button', 'opt', o.t);
+      b.type = 'button';
+      b.setAttribute('aria-disabled', 'false');
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        var all = opts.querySelectorAll('.opt');
+        for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-disabled', 'true');
+        var right = o.k === s.ans;
+        b.classList.add(right ? 'right' : 'wrong');
+        if (!right) {
+          for (var j = 0; j < all.length; j++) if (all[j].textContent === PRED.filter(function (x) { return x.k === s.ans; })[0].t) all[j].classList.add('right');
+        }
+        reply.innerHTML = '';
+        var r = el('div', 'reply ' + (right ? 'ok' : 'retry'));
+        r.appendChild(el('p', null, right ? s.yes : s.no));
+        reply.appendChild(r);
+        viewed[s.id] = true;
+        renderPicker();
+        renderResult(s, result);
+        renderFinal();
+        say((right ? 'Correct. ' : 'Not quite. ') + 'Results are shown below.');
+      });
+      opts.appendChild(b);
+    });
+    st.appendChild(opts);
+    st.appendChild(reply);
+    st.appendChild(result);
+  }
+
+  function renderResult(s, box) {
+    box.innerHTML = '';
+    var sample = D[s.id];
+    var school = allIdx();
+
+    var comps = METRICS.map(function (m) {
+      var sc = pctOf(school, m.test), sa = pctOf(sample, m.test);
+      return { m: m, sc: sc, sa: sa, gap: Math.abs(sa - sc) };
+    });
+    var big = comps.filter(function (c) { return c.gap >= 15; });
+    if (!hlKey) hlKey = big.length ? big.slice().sort(function (a, b) { return b.gap - a.gap; })[0].m.k : 'long';
+
+    box.appendChild(el('h3', null, 'Who ended up in your sample'));
+
+    var legend = el('div', 'legend');
+    var k1 = el('span', 'key'); var s1 = el('span', 'swatch in', '✓'); k1.appendChild(s1); k1.appendChild(document.createTextNode(' In your sample')); legend.appendChild(k1);
+    var k2 = el('span', 'key'); var s2 = el('span', 'swatch', '#'); k2.appendChild(s2); k2.appendChild(document.createTextNode(' Not in your sample')); legend.appendChild(k2);
+    var k3 = el('span', 'key'); var s3 = el('span', 'swatch', '★'); k3.appendChild(s3); k3.appendChild(document.createTextNode(' Student in the highlighted group')); legend.appendChild(k3);
+    box.appendChild(legend);
+
+    var hl = el('div', 'hl');
+    hl.setAttribute('role', 'group');
+    hl.setAttribute('aria-label', 'Highlight a group of students');
+    hl.appendChild(el('span', 'lab', 'Highlight:'));
+    METRICS.forEach(function (m) {
+      var b = el('button', 'tog', m.tag);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', hlKey === m.k ? 'true' : 'false');
+      b.addEventListener('click', function () { hlKey = m.k; renderResult(s, box); say('Highlighting ' + m.who + '.'); });
+      hl.appendChild(b);
+    });
+    box.appendChild(hl);
+
+    var hm = METRICS.filter(function (m) { return m.k === hlKey; })[0];
+    var list = el('ul', 'roster');
+    list.setAttribute('aria-label', 'School roster of 40 students');
+    var inSet = {};
+    sample.forEach(function (i) { inSet[i] = true; });
+    for (var i = 0; i < N; i++) {
+      var inS = !!inSet[i];
+      var marked = hm.test(i);
+      var li = el('li', 'cell' + (inS ? ' in' : '') + (marked ? ' mark' : ''));
+      li.textContent = (i + 1) + (inS ? ' ✓' : '') + (marked ? ' ★' : '');
+      li.setAttribute('aria-label', 'Student ' + (i + 1) + ', grade ' + D.grade[i] + ', ' + (D.long[i] ? 'long commute' : 'short commute') + ', ' + (D.heavy[i] ? 'heavy evening online' : 'light evening online') + ', ' + (inS ? 'in your sample' : 'not in your sample') + (marked ? ', in the highlighted group' : ''));
+      list.appendChild(li);
+    }
+    box.appendChild(list);
+
+    box.appendChild(el('h3', null, 'Your sample next to the whole school'));
+    box.appendChild(el('p', null, 'Each row shows what share of the school and what share of your sample belong to a group.'));
+    var cmp = el('div', 'cmp');
+    comps.forEach(function (c) {
+      var row = el('div', 'row');
+      row.appendChild(el('p', 'name', c.m.tag));
+      [['School', c.sc, 'school'], ['Your sample', c.sa, 'sample']].forEach(function (r) {
+        var line = el('div', 'line');
+        line.appendChild(el('span', null, r[0]));
+        var tr = el('div', 'track'); tr.setAttribute('aria-hidden', 'true');
+        var bar = el('div', 'bar ' + r[2]); bar.style.width = r[1] + '%';
+        tr.appendChild(bar);
+        line.appendChild(tr);
+        line.appendChild(el('span', 'num', r[1] + '%'));
+        row.appendChild(line);
+      });
+      if (c.gap >= 15) row.appendChild(el('span', 'gap', 'Gap of ' + c.gap + ' points'));
+      cmp.appendChild(row);
+    });
+    box.appendChild(cmp);
+
+    var biased = big.length > 0;
+    var v = el('div', 'verdict ' + (biased ? 'biased' : 'rep'));
+    v.appendChild(el('h3', null, biased ? 'Verdict: biased data' : 'Verdict: closer to representative data'));
+    if (biased) {
+      big.forEach(function (c) {
+        v.appendChild(el('p', null, c.m.who.charAt(0).toUpperCase() + c.m.who.slice(1) + ' are ' + c.sc + '% of the school but ' + c.sa + '% of this sample.'));
+      });
+      v.appendChild(el('p', null, 'Anything you learn about sleep, screen time, and grades from this sample describes these students better than it describes the whole school.'));
+    } else {
+      v.appendChild(el('p', null, 'On these four checks, your sample looks like the school. No group is far from its share.'));
+      v.appendChild(el('p', null, 'A random draw of 20 can still be off by chance, but it has no built-in tilt toward any group.'));
+    }
+    box.appendChild(v);
+
+    var who = el('div', 'who');
+    var a = el('div'); a.appendChild(el('p', 't', 'Who is likely to end up in this sample?')); a.appendChild(el('p', null, s.ins));
+    var b2 = el('div'); b2.appendChild(el('p', 't', 'Who might be missed?')); b2.appendChild(el('p', null, s.miss));
+    who.appendChild(a); who.appendChild(b2);
+    box.appendChild(who);
+  }
+
+  function renderFinal() {
+    var f = $('final');
+    if (Object.keys(viewed).length < 4 || f.childNodes.length) return;
+
+    var c = el('section', 'checks');
+    c.setAttribute('aria-labelledby', 'chkh');
+    var h = el('h3', null, 'Three questions to give students'); h.id = 'chkh';
+    c.appendChild(h);
+    ['1. Who is likely to end up in this sample?', '2. Who might be missed by this sampling strategy?', '3. Will this give biased or representative data? Explain your thinking.'].forEach(function (t) { c.appendChild(el('p', null, t)); });
+    f.appendChild(c);
+
+    var p = el('section', 'pulse');
+    p.setAttribute('aria-labelledby', 'pulseh');
+    p.appendChild(el('p', 'tag', '◆ Quick check'));
+    var ph = el('h3', null, 'A student says: "I surveyed 400 students, so my data is representative."'); ph.id = 'pulseh';
+    p.appendChild(ph);
+    p.appendChild(el('p', 'q', 'How do you respond?'));
+    var opts = el('div', 'opts'); opts.setAttribute('role', 'group'); opts.setAttribute('aria-labelledby', 'pulseh');
+    var reply = el('div');
+    var choices = [
+      { t: 'Not necessarily. A big sample can still leave out the same kind of students every time.', ok: true, r: 'Yes. Size does not fix a tilt. If 400 responses all come from heavy social media users, you have 400 views of the same group. How you pick students matters more than how many.' },
+      { t: 'Yes. More responses always cancel out bias.', ok: false, r: 'Not quite. Bias comes from who is reached, so asking more people the same way repeats the same gap at a larger scale.' },
+      { t: 'No. Only surveying the whole school counts.', ok: false, r: 'Not quite. A sample is fine when the school is too big to survey. The question is whether it was chosen without a built-in tilt, like the random draw.' }
+    ];
+    choices.forEach(function (o) {
+      var b = el('button', 'opt', o.t);
+      b.type = 'button';
+      b.setAttribute('aria-disabled', 'false');
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        if (o.ok) {
+          var all = opts.querySelectorAll('.opt');
+          for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-disabled', 'true');
+          b.classList.remove('wrong'); b.classList.add('right');
+        } else {
+          b.classList.add('wrong'); b.setAttribute('aria-disabled', 'true');
+        }
+        reply.innerHTML = '';
+        var r = el('div', 'reply ' + (o.ok ? 'ok' : 'retry'));
+        r.appendChild(el('p', null, o.r));
+        reply.appendChild(r);
+        say(o.ok ? 'Correct.' : 'Not quite. Try another answer.');
+      });
+      opts.appendChild(b);
+    });
+    p.appendChild(opts);
+    p.appendChild(reply);
+    f.appendChild(p);
+    say('All four strategies tried. A quick check is below.');
+  }
+
+  renderPicker();
+})();
+</script>
+</body>
+</html>
