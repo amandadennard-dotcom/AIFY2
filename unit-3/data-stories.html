@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check the story against the data</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap');
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #FFFFFF;
+  color: #222222;
+  font-family: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; color: #1F1976; margin: 0 0 8px; line-height: 1.25; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.card { border: 1px solid #ACA8EA; border-radius: 10px; padding: 16px; margin: 16px 0; }
+.count { font-weight: 600; color: #4C42CF; margin: 0 0 4px; }
+
+.tablewrap { overflow-x: auto; margin: 10px 0 14px; }
+table { border-collapse: collapse; min-width: 300px; font-size: 16px; }
+th, td { border: 1px solid #ACA8EA; padding: 6px 12px; text-align: center; }
+th { background: #E4E2F8; color: #1F1976; }
+
+.headline { background: #F7F7FB; border-left: 4px solid #4C42CF; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.headline .tag { font-weight: 600; color: #4C42CF; margin: 0; }
+.headline .text { font-family: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif; font-size: 22px; font-weight: 700; color: #1F1976; margin: 0; line-height: 1.3; }
+.chart { background: #F7F7FB; border-radius: 10px; padding: 10px; margin: 8px 0 14px; }
+
+.q { font-weight: 600; margin: 8px 0; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.opt { text-align: left; background: #FFFFFF; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 14px; font: inherit; color: #222222; cursor: pointer; }
+.opt:hover:not([aria-disabled="true"]) { border-color: #4C42CF; }
+.opt.right { background: #CCF1D0; border-color: #003F25; color: #003F25; font-weight: 600; }
+.opt.wrong { background: #FFE3CE; border-color: #F46800; color: #611D00; }
+.opt[aria-disabled="true"] { cursor: default; }
+.opt:focus-visible, .btn:focus-visible, .tog:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+
+.reply { border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+.reply p { margin: 0; }
+.reply.ok { background: #CCF1D0; color: #003F25; border-left: 4px solid #003F25; }
+.reply.retry { background: #FFE3CE; color: #611D00; border-left: 4px solid #F46800; }
+
+.toggle { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.tog { background: #FFFFFF; color: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.tog:hover { background: #E4E2F8; }
+.tog[aria-pressed="true"] { background: #4C42CF; color: #FFFFFF; }
+.btn { background: #4C42CF; color: #FFFFFF; border: 2px solid #4C42CF; border-radius: 8px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 12px; }
+.btn:hover { background: #1F1976; border-color: #1F1976; }
+.btn.alt { background: #FFFFFF; color: #4C42CF; }
+.btn.alt:hover { background: #E4E2F8; }
+
+.recap { list-style: none; margin: 12px 0; padding: 0; }
+.recap li { background: #F7F7FB; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+.recap .t { font-weight: 700; color: #1F1976; }
+.checks { background: #D5EFFF; color: #06338D; border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.checks h3 { color: #06338D; }
+.checks p { margin: 0 0 6px; }
+.checks p:last-child { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check the story against the data</h1>
+  <p>Data journalists turn data into headlines. Your students will check three data stories against the raw data and decide what might mislead a reader. Do the same: find the problem, then flip to a more honest version.</p>
+
+  <section class="card" id="stage" aria-labelledby="shead"></section>
+
+  <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+(function () {
+  var COLORS = ['#4C42CF', '#ACA8EA'];
+
+  var SCENES = [
+    {
+      name: 'Train Companies',
+      intro: 'This data shows the number of on-time and late trains for the 100 most recent trains for three companies.',
+      table: { head: ['Train company', 'On-time', 'Late'], rows: [['Maple Transit', '89', '11'], ['Coastal Rail', '86', '14'], ['Starlight Express', '88', '12']] },
+      bad: {
+        headline: 'Maple Transit Is Far More Reliable Than Its Rivals',
+        chart: { cats: ['Maple Transit', 'Coastal Rail', 'Starlight Express'], series: [{ name: 'On-time trains (%)', vals: [89, 86, 88] }], ymin: 85, ymax: 90, ticks: [85, 86, 87, 88, 89, 90], fmt: function (v) { return v + '%'; }, ylabel: 'On-time (%)' },
+        alt: 'Bar chart of the percent of on-time trains: Maple Transit 89, Coastal Rail 86, Starlight Express 88. The vertical axis runs only from 85 to 90, so the bars look very different in height.'
+      },
+      good: {
+        headline: 'Three Train Companies, About the Same On-Time Record',
+        chart: { cats: ['Maple Transit', 'Coastal Rail', 'Starlight Express'], series: [{ name: 'On-time trains (%)', vals: [89, 86, 88] }], ymin: 0, ymax: 100, ticks: [0, 25, 50, 75, 100], fmt: function (v) { return v + '%'; }, ylabel: 'On-time (%)' },
+        alt: 'Bar chart of the percent of on-time trains: Maple Transit 89, Coastal Rail 86, Starlight Express 88. The vertical axis runs from 0 to 100, so the three bars are nearly the same height.'
+      },
+      options: [
+        { t: 'Part of the data is missing from the chart', ok: false, why: 'All three companies, and all 100 trains for each, are in the data and the chart. Look at the numbers along the vertical axis.' },
+        { t: 'The vertical axis starts well above zero, so small gaps look big', ok: true, yes: 'Yes. The vertical axis runs from 85% to 90%, so gaps of 1 to 3 points look huge. The three companies are within 3 points of each other.' },
+        { t: 'Too few trains were counted to support the claim', ok: false, why: 'Each company has the same 100 trains in its count, so the number counted is not what bends the story here. Look at the numbers along the vertical axis.' }
+      ],
+      flip: 'On the honest version the axis starts at 0%, so the bars look as close as the numbers really are.'
+    },
+    {
+      name: 'Video Game Sales',
+      intro: 'This data shows the number of video game sales by month for a new indie video game.',
+      table: { head: ['Month', 'Sales', 'Month', 'Sales'], rows: [['January', '153', 'May', '23'], ['February', '97', 'June', '16'], ['March', '71', 'July', '22'], ['April', '44', 'August', '35']] },
+      bad: {
+        headline: 'Indie Game Sales Are Taking Off',
+        chart: { cats: ['Jun', 'Jul', 'Aug'], series: [{ name: 'Sales', vals: [16, 22, 35] }], ymin: 0, ymax: 40, ticks: [0, 10, 20, 30, 40], fmt: function (v) { return v; }, ylabel: 'Sales' },
+        alt: 'Bar chart of game sales for June, July, and August: 16, 22, and 35. The bars rise from left to right. The chart does not show any month before June.'
+      },
+      good: {
+        headline: 'Indie Game Sales Fell Sharply Early On, With a Small Rebound Since June',
+        chart: { cats: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'], series: [{ name: 'Sales', vals: [153, 97, 71, 44, 23, 16, 22, 35] }], ymin: 0, ymax: 160, ticks: [0, 40, 80, 120, 160], fmt: function (v) { return v; }, ylabel: 'Sales' },
+        alt: 'Bar chart of game sales for January through August: 153, 97, 71, 44, 23, 16, 22, and 35. The bars fall steeply until June and rise slightly after.'
+      },
+      options: [
+        { t: 'Too few people were surveyed to support the claim', ok: false, why: 'These are counts of sales each month, not answers from a small group of people. Look at which months the chart shows.' },
+        { t: 'The vertical axis starts well above zero, so small gaps look big', ok: false, why: 'The vertical axis starts at 0, so the bars are not stretched. Look at which months the chart shows.' },
+        { t: 'Part of the data is missing from the chart', ok: true, yes: 'Yes. The chart starts in June and leaves out January to May. Sales fell from 153 to 16 before rising to 35, so "taking off" only describes the last three months.' }
+      ],
+      flip: 'On the honest version every month is shown, so the early drop is visible and the recent rise looks as small as it is.'
+    },
+    {
+      name: 'School Survey',
+      intro: 'This data shows the results of a school survey asking students whether they support a new school bell schedule.',
+      table: { head: ['Grade', 'In favor', 'Opposed'], rows: [['9th', '1', '2'], ['10th', '8', '7'], ['11th', '5', '6'], ['12th', '12', '8']] },
+      bad: {
+        headline: 'Most 9th Graders Oppose the New Bell Schedule',
+        chart: { cats: ['In favor', 'Opposed'], series: [{ name: '9th graders (%)', vals: [33, 67] }], ymin: 0, ymax: 100, ticks: [0, 25, 50, 75, 100], fmt: function (v) { return v + '%'; }, ylabel: '9th graders (%)' },
+        alt: 'Bar chart of 9th graders by opinion on the bell schedule: 33 percent in favor and 67 percent opposed. The chart does not show how many students were surveyed or any other grade.'
+      },
+      good: {
+        headline: 'Students Are Split on the New Bell Schedule, With Few 9th Graders Surveyed',
+        chart: { cats: ['9th', '10th', '11th', '12th'], series: [{ name: 'In favor', vals: [1, 8, 5, 12] }, { name: 'Opposed', vals: [2, 7, 6, 8] }], ymin: 0, ymax: 14, ticks: [0, 4, 8, 12], fmt: function (v) { return v; }, ylabel: 'Students' },
+        alt: 'Grouped bar chart of student counts by grade. 9th grade has 1 in favor and 2 opposed. 10th has 8 and 7. 11th has 5 and 6. 12th has 12 and 8. The 9th grade bars are very short because few students answered.'
+      },
+      options: [
+        { t: 'The vertical axis starts well above zero, so small gaps look big', ok: false, why: 'The bars start at 0 and show percents, so the axis is not stretched. Think about who answered the survey and how many of them there were.' },
+        { t: 'Too few students were surveyed to support the claim', ok: true, yes: 'Yes. The percents come from only 3 ninth graders, which is too few to say anything about 9th graders in general. The chart also leaves out the other grades.' },
+        { t: 'Part of the data is missing from the chart', ok: true, yes: 'Yes. The chart leaves out the 10th, 11th, and 12th graders. It also rests on only 3 ninth graders, which is too few to say anything about 9th graders in general.' }
+      ],
+      flip: 'On the honest version every grade is shown with counts, so you can see how few 9th graders answered and that students overall are split.'
+    }
+  ];
+
+  var stage = document.getElementById('stage');
+  var live = document.getElementById('live');
+  var idx = 0, view = 'bad', solved = false;
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); }
+
+  function chartSvg(spec, alt) {
+    var W = 520, H = 300, L = 62, R = 12, T = spec.series.length > 1 ? 44 : 20, B = 44;
+    var pw = W - L - R, ph = H - T - B;
+    var n = spec.cats.length, ns = spec.series.length;
+    var gw = pw / n, bw = gw * 0.72 / ns;
+    function py(v) { return T + ph - (v - spec.ymin) / (spec.ymax - spec.ymin) * ph; }
+    var s = '';
+    s += '<rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="#FFFFFF" stroke="#1F1976" stroke-width="2"/>';
+    spec.ticks.forEach(function (t) {
+      var y = py(t);
+      s += '<line x1="' + L + '" y1="' + y + '" x2="' + (L + pw) + '" y2="' + y + '" stroke="#E4E2F8" stroke-width="1"/>';
+      s += '<text x="' + (L - 8) + '" y="' + (y + 5) + '" text-anchor="end" font-size="16" fill="#222222">' + t + '</text>';
+    });
+    spec.cats.forEach(function (c, i) {
+      var gx = L + i * gw + gw * 0.14;
+      spec.series.forEach(function (se, j) {
+        var v = se.vals[i], y = py(v), x = gx + j * bw;
+        var color = ns > 1 ? (j === 0 ? '#4C42CF' : '#ACA8EA') : '#4C42CF';
+        s += '<rect x="' + x + '" y="' + y + '" width="' + (bw - 2) + '" height="' + (T + ph - y) + '" fill="' + color + '" stroke="#1F1976" stroke-width="1.5"/>';
+        s += '<text x="' + (x + (bw - 2) / 2) + '" y="' + (y - 5) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#1F1976">' + esc(spec.fmt(v)) + '</text>';
+      });
+      s += '<text x="' + (L + i * gw + gw / 2) + '" y="' + (T + ph + 24) + '" text-anchor="middle" font-size="16" fill="#222222">' + esc(c) + '</text>';
+    });
+    if (ns > 1) {
+      spec.series.forEach(function (se, j) {
+        var lx = L + 4 + j * 150;
+        s += '<rect x="' + lx + '" y="10" width="18" height="18" fill="' + (j === 0 ? '#4C42CF' : '#ACA8EA') + '" stroke="#1F1976" stroke-width="1.5"/>';
+        s += '<text x="' + (lx + 26) + '" y="25" font-size="16" fill="#222222">' + esc(se.name) + '</text>';
+      });
+    }
+    s += '<text x="14" y="' + (T + ph / 2) + '" text-anchor="middle" font-size="16" fill="#222222" transform="rotate(-90 14 ' + (T + ph / 2) + ')">' + esc(spec.ylabel) + '</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(alt) + '" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  }
+
+  function tableHtml(t, name) {
+    var h = '<div class="tablewrap"><table aria-label="Raw data: ' + esc(name) + '"><thead><tr>' + t.head.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    t.rows.forEach(function (r) { h += '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; });
+    return h + '</tbody></table></div>';
+  }
+
+  function drawScene() {
+    var sc = SCENES[idx];
+    var v = sc[view];
+    var h = '<p class="count">Story ' + (idx + 1) + ' of ' + SCENES.length + '</p>' +
+      '<h2 id="shead">' + esc(sc.name) + '</h2>' +
+      '<p>' + esc(sc.intro) + '</p>' +
+      tableHtml(sc.table, sc.name) +
+      '<div class="headline"><p class="tag">' + (view === 'bad' ? 'The story as published' : 'A more honest story') + '</p><p class="text">' + esc(v.headline) + '</p></div>' +
+      '<div class="chart" id="chart">' + chartSvg(v.chart, v.alt) + '</div>';
+    if (!solved) {
+      h += '<p class="q" id="qtext">What might mislead a reader about this story?</p>' +
+        '<div class="opts" id="opts" role="group" aria-labelledby="qtext">' +
+        sc.options.map(function (o, i) { return '<button type="button" class="opt" data-i="' + i + '">' + esc(o.t) + '</button>'; }).join('') +
+        '</div><div id="reply"></div>';
+    } else {
+      h += '<div id="reply"></div>' +
+        '<div class="toggle" role="group" aria-label="Compare the two versions">' +
+        '<button type="button" class="tog" data-v="bad" aria-pressed="' + (view === 'bad') + '">As published</button>' +
+        '<button type="button" class="tog" data-v="good" aria-pressed="' + (view === 'good') + '">More honest version</button></div>' +
+        '<p id="flipnote">' + (view === 'good' ? esc(sc.flip) : 'Switch versions to compare the two stories.') + '</p>' +
+        '<button type="button" class="btn" id="next">' + (idx === SCENES.length - 1 ? 'See the summary' : 'Next story') + '</button>';
+    }
+    stage.innerHTML = h;
+    if (!solved) {
+      var bs = stage.querySelectorAll('.opt');
+      for (var k = 0; k < bs.length; k++) bs[k].addEventListener('click', onPick);
+    } else {
+      var ts = stage.querySelectorAll('.tog');
+      for (var m = 0; m < ts.length; m++) ts[m].addEventListener('click', function (e) {
+        view = e.currentTarget.getAttribute('data-v');
+        var keep = lastYes;
+        drawScene();
+        document.getElementById('reply').innerHTML = '<div class="reply ok"><p>' + esc(keep) + '</p></div>';
+        announce(view === 'good' ? SCENES[idx].good.headline + '. ' + SCENES[idx].flip : 'Back to the story as published.');
+      });
+      document.getElementById('next').addEventListener('click', function () {
+        idx++; view = 'bad'; solved = false;
+        if (idx >= SCENES.length) drawDone(); else drawScene();
+        var hd = document.getElementById('shead'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus(); }
+      });
+    }
+  }
+
+  var lastYes = '';
+  function onPick(e) {
+    var b = e.currentTarget;
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    var sc = SCENES[idx], o = sc.options[+b.getAttribute('data-i')];
+    var reply = document.getElementById('reply');
+    if (!o.ok) {
+      b.classList.add('wrong');
+      reply.innerHTML = '<div class="reply retry"><p><strong>Not quite.</strong> ' + esc(o.why) + '</p></div>';
+      announce('Not quite. ' + o.why);
+      return;
+    }
+    solved = true; lastYes = o.yes;
+    drawScene();
+    document.getElementById('reply').innerHTML = '<div class="reply ok"><p>' + esc(o.yes) + '</p></div>';
+    announce(o.yes + ' Use the buttons to compare the published story with a more honest version.');
+  }
+
+  function drawDone() {
+    var h = '<h2 id="shead">Three ways a data story can bend</h2><ul class="recap">' +
+      '<li><span class="t">Train Companies:</span> a stretched vertical axis made small gaps look big.</li>' +
+      '<li><span class="t">Video Game Sales:</span> leaving out months hid a steep drop.</li>' +
+      '<li><span class="t">School Survey:</span> a tiny sample, and other grades left out, made a claim the data could not support.</li></ul>' +
+      '<div class="checks"><h3>Three checks to give students</h3>' +
+      '<p>1. Where does the axis start, and does it make the gaps look bigger than they are?</p>' +
+      '<p>2. Is any of the data left out of the visualization or the headline?</p>' +
+      '<p>3. How many people or items does the story describe?</p></div>' +
+      '<button type="button" class="btn alt" id="again">Try again</button>';
+    stage.innerHTML = h;
+    document.getElementById('again').addEventListener('click', function () { idx = 0; view = 'bad'; solved = false; drawScene(); });
+    announce('All three stories checked.');
+  }
+
+  drawScene();
+})();
+</script>
+</body>
+</html>
