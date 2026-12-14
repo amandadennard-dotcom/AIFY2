@@ -17,13 +17,25 @@
     color: #1a1a1a;
     padding: 1.25rem 1.5rem 2rem;
     line-height: 1.5;
-    max-width: 640px;
+    max-width: 980px;
     margin: 0 auto;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .chart-col { position: sticky; top: 12px; }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .chart-col { position: static; }
   }
 
   h1 {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 19px;
+    font-size: 24px;
     font-weight: 700;
     color: #1F1976;
     margin-bottom: 10px;
@@ -43,14 +55,14 @@
     background: #F7F7FB;
     border-radius: 12px;
     padding: 16px;
-    margin-bottom: 1rem;
+    margin-bottom: 0;
   }
 
   .axis-label-x {
     text-align: center;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
-    color: #555;
+    color: #222222;
     margin-top: 6px;
   }
 
@@ -73,7 +85,7 @@
 
   .btn {
     font-family: inherit;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     border-radius: 8px;
     padding: 10px 22px;
@@ -90,7 +102,7 @@
     flex: 1;
     min-width: 140px;
     font-family: inherit;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     border-radius: 8px;
     padding: 12px 14px;
@@ -99,7 +111,7 @@
     color: #4C42CF;
     cursor: pointer;
   }
-  .btn-choice:hover:not(:disabled) { background: #F5F4FD; }
+  .btn-choice:hover:not(:disabled) { background: #E4E2F8; }
   .btn-choice:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-choice.chosen-correct { background: #CCF1D0; border-color: #003F25; color: #003F25; }
   .btn-choice.chosen-wrong { background: #FFE3CE; border-color: #611D00; color: #611D00; }
@@ -108,7 +120,7 @@
     border-radius: 10px;
     padding: 14px 16px;
     margin-bottom: 1rem;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
   }
   .feedback-correct { background: #CCF1D0; color: #003F25; }
@@ -137,28 +149,35 @@
   <strong>How this works:</strong> Add each artist's data one at a time. Once they're all plotted, decide what kind of correlation you see, then click the point that looks like an outlier.
 </div>
 
-<div class="chart-wrap">
-  <svg viewBox="0 0 400 320" width="100%" role="img" aria-label="Scatter plot of artist followers versus monthly streams, in thousands">
-    <!-- axes -->
-    <line x1="40" y1="10" x2="40" y2="270" stroke="#ACA8EA" stroke-width="2"/>
-    <line x1="40" y1="270" x2="390" y2="270" stroke="#ACA8EA" stroke-width="2"/>
-    <text x="10" y="20" font-size="10" fill="#777">500</text>
-    <text x="10" y="145" font-size="10" fill="#777">250</text>
-    <text x="25" y="274" font-size="10" fill="#777">0</text>
-    <text x="38" y="290" font-size="10" fill="#777">0</text>
-    <text x="195" y="290" font-size="10" fill="#777">250</text>
-    <text x="355" y="290" font-size="10" fill="#777">500</text>
-    <g id="points-group"></g>
-  </svg>
-  <div class="axis-label-x">Followers (thousands) &rarr;</div>
-</div>
+<div class="layout">
+  <div class="chart-col">
+    <div class="chart-wrap">
+      <svg viewBox="0 0 420 340" width="100%" role="img" aria-label="Scatter plot of artist followers versus monthly streams, in thousands">
+        <!-- axes -->
+        <line x1="70" y1="10" x2="70" y2="280" stroke="#ACA8EA" stroke-width="2"/>
+        <line x1="70" y1="280" x2="410" y2="280" stroke="#ACA8EA" stroke-width="2"/>
+        <text x="62" y="20" font-size="16" fill="#222222" text-anchor="end">500</text>
+        <text x="62" y="150" font-size="16" fill="#222222" text-anchor="end">250</text>
+        <text x="62" y="284" font-size="16" fill="#222222" text-anchor="end">0</text>
+        <text x="70" y="302" font-size="16" fill="#222222" text-anchor="middle">0</text>
+        <text x="240" y="302" font-size="16" fill="#222222" text-anchor="middle">250</text>
+        <text x="410" y="302" font-size="16" fill="#222222" text-anchor="end">500</text>
+        <text transform="translate(16,145) rotate(-90)" font-size="16" font-weight="700" fill="#222222" text-anchor="middle">Monthly streams (thousands)</text>
+        <g id="points-group"></g>
+      </svg>
+      <div class="axis-label-x">Followers (thousands) &rarr;</div>
+    </div>
+  </div>
 
-<div class="readout" id="readout">Click "Add Next Artist" to begin plotting.</div>
+  <div class="controls-col">
+    <div class="readout" id="readout">Click "Add Next Artist" to begin plotting.</div>
 
-<button class="btn btn-primary" id="btn-add" onclick="addNextPoint()">Add Next Artist</button>
+    <button class="btn btn-primary" id="btn-add" onclick="addNextPoint()">Add Next Artist</button>
 
-<div id="question-area" style="margin-top: 1.25rem;"></div>
+    <div id="question-area" style="margin-top: 1.25rem;"></div>
 <div id="summary-area"></div>
+  </div>
+</div>
 
 <script>
 const ARTISTS = [
@@ -171,9 +190,9 @@ const ARTISTS = [
 ];
 const OUTLIER_NAME = 'Static Bloom';
 
-// chart coordinate mapping: data range 0-500 -> svg 40-390 (x), 270-10 (y)
-function xPix(v) { return 40 + (v / 500) * (390 - 40); }
-function yPix(v) { return 270 - (v / 500) * (270 - 10); }
+// chart coordinate mapping: data range 0-500 -> svg 70-410 (x), 280-10 (y)
+function xPix(v) { return 70 + (v / 500) * (410 - 70); }
+function yPix(v) { return 280 - (v / 500) * (280 - 10); }
 
 let addedCount = 0;
 let stage = 'plotting'; // plotting -> correlation -> outlier -> done
