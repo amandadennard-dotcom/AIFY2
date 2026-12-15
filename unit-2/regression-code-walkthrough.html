@@ -102,11 +102,11 @@
 
 <script>
 var STEPS = [
-  { tab: '1 Import', title: 'The import line' },
-  { tab: '2 Loss', title: 'The loss function' },
-  { tab: '3 abs', title: 'The abs function' },
-  { tab: '4 Models', title: 'The model functions' },
-  { tab: '5 Pass in', title: 'Passing functions in' }
+  { tab: '1. Import', title: 'The import line' },
+  { tab: '2. Loss', title: 'The loss function' },
+  { tab: '3. abs', title: 'The abs function' },
+  { tab: '4. Models', title: 'The model functions' },
+  { tab: '5. Pass in', title: 'Passing functions in' }
 ];
 var cur = 0;
 var absPick = null;   // 'a' or 'b'
@@ -119,7 +119,7 @@ function announce(msg) { live.textContent = ''; setTimeout(function () { live.te
 function body(i) {
   if (i === 0) {
     return '' +
-    '<p>This line brings one tool into your program: a function named <code>visualize_model</code>, stored in a file called <code>helpers</code>. The course wrote <code>helpers</code> for your students, so nobody needs to open it. It draws the chart of dots and the line.</p>' +
+    '<p>This line brings one tool into your program: a function named <code>visualize_model</code>, stored in a file called <code>helpers</code>. The <code>helpers</code> file comes with the lab, so nobody needs to open it. <code>visualize_model</code> draws the chart of dots and the line.</p>' + +
     '<div class="compare">' +
       '<div class="card"><div class="head">import random</div><div class="body">Loads the whole module. You call its tools with the module name first: <code>random.randint(1, 10)</code>.</div></div>' +
       '<div class="card"><div class="head">from helpers import visualize_model</div><div class="body">Loads one tool. You call it by its own name, with no prefix: <code>visualize_model(...)</code>.</div></div>' +
