@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hear What the Numbers Mean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Geist', system-ui, sans-serif; font-size: 16px; background: #ffffff; color: #1a1a1a; padding: 1.25rem 1.5rem 2rem; line-height: 1.5; max-width: 680px; margin: 0 auto; }
+  h1 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #1F1976; margin-bottom: 10px; }
+  h2 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: #1F1976; margin-bottom: 6px; }
+  code, .mono { font-family: Consolas, 'Courier New', monospace; }
+  .directions { background: #D5EFFF; border-radius: 10px; padding: 13px 16px; margin-bottom: 1.1rem; font-size: 16px; color: #06338D; line-height: 1.6; }
+
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 1rem; }
+  .play { font-family: inherit; font-size: 16px; font-weight: 700; color: #ffffff; background: #4C42CF; border: 2px solid #4C42CF; border-radius: 8px; padding: 10px 18px; cursor: pointer; min-width: 150px; }
+  .play[data-on="true"] { background: #ffffff; color: #4C42CF; }
+  .pick { font-family: inherit; font-size: 16px; font-weight: 600; color: #1F1976; background: #ffffff; border: 2px solid #ACA8EA; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+  .pick[aria-pressed="true"] { background: #E4E2F8; border-color: #4C42CF; }
+  .play:focus-visible, .pick:focus-visible, input:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
+  .sep { color: #1F1976; font-weight: 600; }
+
+  .wave-wrap { background: #F7F7FB; border: 2px solid #E4E2F8; border-radius: 12px; padding: 10px 12px 8px; margin-bottom: 1rem; }
+  canvas { display: block; width: 100%; height: 150px; }
+  .wave-cap { font-size: 16px; color: #1F1976; margin-top: 4px; }
+
+  .ctl { margin-bottom: 14px; }
+  .ctl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ctl label { font-weight: 700; color: #1F1976; }
+  .val { font-family: Consolas, 'Courier New', monospace; font-weight: 700; color: #1F1976; background: #E4E2F8; border-radius: 6px; padding: 0 8px; }
+  input[type=range] { width: 100%; accent-color: #4C42CF; height: 32px; margin: 2px 0; }
+  .desc { font-size: 16px; color: #222222; line-height: 1.5; }
+
+  .code-title { font-size: 16px; font-weight: 700; color: #1F1976; margin: 4px 0 6px; }
+  .code { background: #1F1976; border-radius: 12px; padding: 12px 0; margin-bottom: 1rem; font-family: Consolas, 'Courier New', monospace; font-size: 16px; color: #E4E2F8; }
+  .line { display: block; line-height: 1.9; padding: 0 16px 0 12px; border-left: 4px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .line.on { background: #4C42CF; border-left-color: #34BD43; color: #ffffff; }
+  .line b { color: #CCF1D0; }
+
+  .try { background: #F7F7FB; border: 2px solid #E4E2F8; border-radius: 12px; padding: 12px 16px; margin-bottom: 1rem; }
+  .try ul { margin: 4px 0 0 22px; }
+  .try li { margin-bottom: 6px; line-height: 1.5; }
+  .note { background: #E4E2F8; border-radius: 10px; padding: 12px 16px; line-height: 1.6; color: #222222; }
+  .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  @media (max-width: 480px) { body { padding: 1rem 1rem 1.5rem; } }
+</style>
+</head>
+<body>
+
+<div id="aria-live" class="sr-live" aria-live="polite" aria-atomic="true"></div>
+
+<h1>Hear What the Numbers Mean</h1>
+
+<div class="directions" role="note">
+  <strong>How this works:</strong> Press Play, then move the sliders while the note sounds. Each slider changes one feature. The wave drawing shows the same changes you hear, and the code at the bottom shows the numbers your students would type. Try the Cello and Violin buttons to load the two notes from the slides.
+</div>
+
+<div class="top">
+  <button class="play" id="play" type="button" data-on="false">&#9654; Play note</button>
+  <span class="sep" aria-hidden="true">or load:</span>
+  <div role="group" aria-label="Preset notes" style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="pick" type="button" data-preset="cello" aria-pressed="true">Cello</button>
+    <button class="pick" type="button" data-preset="violin" aria-pressed="false">Violin</button>
+  </div>
+</div>
+
+<div class="wave-wrap">
+  <canvas id="wave" role="img" aria-label="Sound wave"></canvas>
+  <div class="wave-cap">Sound wave, a 0.01-second snapshot</div>
+</div>
+
+<div class="ctl">
+  <div class="ctl-top"><label for="freq">Frequency</label><span class="val" id="freqVal">300 Hz</span></div>
+  <input type="range" id="freq" min="100" max="1000" step="10" value="300" aria-describedby="freqDesc">
+  <div class="desc" id="freqDesc">How high or low the note is, measured in hertz (Hz). Higher frequency means a higher pitch.</div>
+</div>
+
+<div class="ctl">
+  <div class="ctl-top"><label for="vol">Volume</label><span class="val" id="volVal">60 dB</span></div>
+  <input type="range" id="vol" min="40" max="90" step="5" value="60" aria-describedby="volDesc">
+  <div class="desc" id="volDesc">How loud the note is, measured in decibels (dB). Your device's own volume also matters, so turn it up a little if you hear nothing.</div>
+</div>
+
+<div class="ctl">
+  <div class="ctl-top"><label for="bri">Brightness</label><span class="val" id="briVal">20</span></div>
+  <input type="range" id="bri" min="0" max="100" step="5" value="20" aria-describedby="briDesc">
+  <div class="desc" id="briDesc">How sharp or bright the tone sounds. A brighter tone has more higher frequencies mixed into the sound.</div>
+</div>
+
+<div class="code-title" id="codeTitle">In Python, this note is a dictionary</div>
+<div class="code" id="code" role="group" aria-labelledby="codeTitle">
+  <span class="line">note = {</span>
+  <span class="line" id="ln-frequency">  "frequency": <b id="dv-frequency">300</b>,</span>
+  <span class="line" id="ln-volume">  "volume": <b id="dv-volume">60</b>,</span>
+  <span class="line" id="ln-brightness">  "brightness": <b id="dv-brightness">20</b></span>
+  <span class="line">}</span>
+</div>
+
+<div class="try">
+  <h2>Try this</h2>
+  <ul>
+    <li>Make a high note that is quiet. Frequency and volume are separate features, and students often mix them up.</li>
+    <li>Press Cello, then Violin. Which numbers stay the same? Which one changes?</li>
+    <li>Drag brightness from 0 to 100 and watch the wave get sharper.</li>
+  </ul>
+</div>
+
+<div class="note">This is a simplified model. Real cellos and violins differ in more ways than these three features. The explorer sticks to the ones your students will use in the lab.</div>
+
+<script>
+var PRESETS = { cello: { frequency: 300, volume: 60, brightness: 20 }, violin: { frequency: 300, volume: 60, brightness: 35 } };
+var s = { frequency: 300, volume: 60, brightness: 20 };
+var ctx = null, osc = null, filt = null, gain = null, playing = false, stopTimer = null;
+
+var live = document.getElementById('aria-live');
+function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 40); }
+
+function gainFor(db) { var t = (db - 40) / 50; return 0.01 + 0.5 * Math.pow(t, 1.3); }
+function ratioFor(b) { return 1.5 + (b / 100) * 14; }
+
+function pitchWord(f) { return f < 250 ? 'a low pitch' : (f < 600 ? 'a middle pitch' : 'a high pitch'); }
+function loudWord(v) { return v < 55 ? 'quiet' : (v < 75 ? 'medium loudness' : 'loud'); }
+function shapeWord(b) { return b < 25 ? 'rounded' : (b < 60 ? 'a little sharper' : 'sharp'); }
+
+/* ---------- audio ---------- */
+function applyParams() {
+  if (!osc) return;
+  var t = ctx.currentTime;
+  osc.frequency.setTargetAtTime(s.frequency, t, 0.03);
+  filt.frequency.setTargetAtTime(Math.min(s.frequency * ratioFor(s.brightness), 20000), t, 0.03);
+  gain.gain.setTargetAtTime(gainFor(s.volume), t, 0.03);
+}
+function startNote() {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { announce('Sound is not available in this browser. The wave drawing still shows each change.'); return; }
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') ctx.resume();
+  osc = ctx.createOscillator(); osc.type = 'sawtooth';
+  filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.7;
+  gain = ctx.createGain(); gain.gain.value = 0;
+  osc.frequency.value = s.frequency;
+  filt.frequency.value = Math.min(s.frequency * ratioFor(s.brightness), 20000);
+  osc.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+  osc.start();
+  gain.gain.setTargetAtTime(gainFor(s.volume), ctx.currentTime, 0.03);
+  playing = true;
+  stopTimer = setTimeout(function () { stopNote(); announce('The note stopped after 30 seconds. Press Play to hear it again.'); }, 30000);
+  setButton();
+}
+function stopNote() {
+  if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+  if (osc) {
+    var o = osc, g = gain;
+    g.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+    try { o.stop(ctx.currentTime + 0.15); } catch (e) {}
+    osc = null; filt = null; gain = null;
+  }
+  playing = false;
+  setButton();
+}
+function setButton() {
+  var b = document.getElementById('play');
+  b.setAttribute('data-on', playing ? 'true' : 'false');
+  b.innerHTML = playing ? '&#9632; Stop note' : '&#9654; Play note';
+}
+
+/* ---------- wave drawing ---------- */
+function drawWave() {
+  var cv = document.getElementById('wave');
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  var f = s.frequency, r = ratioFor(s.brightness), N = Math.min(40, Math.floor(15000 / f));
+  var c = [];
+  for (var n = 1; n <= N; n++) c.push(((n % 2) ? 1 : -1) * (1 / n) / Math.sqrt(1 + Math.pow(n / r, 4)));
+  function val(th) { var v = 0; for (var k = 0; k < N; k++) v += c[k] * Math.sin((k + 1) * th); return v; }
+  var peak = 0.0001, i;
+  for (i = 0; i < 256; i++) peak = Math.max(peak, Math.abs(val(i / 256 * 2 * Math.PI)));
+  var amp = 0.25 + 0.75 * (s.volume - 40) / 50, mid = H / 2, half = H / 2 - 8;
+  g.strokeStyle = '#ACA8EA'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+  g.strokeStyle = '#4C42CF'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath();
+  var steps = Math.max(300, Math.floor(W));
+  for (i = 0; i <= steps; i++) {
+    var tt = i / steps * 0.01, y = mid - (val(2 * Math.PI * f * tt) / peak) * amp * half;
+    if (i === 0) g.moveTo(0, y); else g.lineTo(i / steps * W, y);
+  }
+  g.stroke();
+  var cycles = Math.round(f / 100);
+  cv.setAttribute('aria-label', 'Sound wave snapshot with about ' + cycles + ' repeating waves. Wave height is ' + loudWord(s.volume) + '. The wave shape is ' + shapeWord(s.brightness) + '.');
+}
+
+/* ---------- ui ---------- */
+var lastKey = null;
+function render() {
+  document.getElementById('freq').value = s.frequency;
+  document.getElementById('vol').value = s.volume;
+  document.getElementById('bri').value = s.brightness;
+  document.getElementById('freqVal').textContent = s.frequency + ' Hz';
+  document.getElementById('volVal').textContent = s.volume + ' dB';
+  document.getElementById('briVal').textContent = s.brightness;
+  ['frequency', 'volume', 'brightness'].forEach(function (k) {
+    document.getElementById('dv-' + k).textContent = s[k];
+    document.getElementById('ln-' + k).classList.toggle('on', lastKey === k);
+  });
+  document.querySelectorAll('.pick').forEach(function (b) {
+    var p = PRESETS[b.getAttribute('data-preset')];
+    var same = p.frequency === s.frequency && p.volume === s.volume && p.brightness === s.brightness;
+    b.setAttribute('aria-pressed', same ? 'true' : 'false');
+  });
+  drawWave();
+  applyParams();
+}
+
+[['freq', 'frequency'], ['vol', 'volume'], ['bri', 'brightness']].forEach(function (p) {
+  var el = document.getElementById(p[0]);
+  el.addEventListener('input', function () { s[p[1]] = +el.value; lastKey = p[1]; render(); });
+  el.addEventListener('change', function () {
+    var m;
+    if (p[1] === 'frequency') m = 'Frequency ' + s.frequency + ' hertz, ' + pitchWord(s.frequency) + '.';
+    if (p[1] === 'volume') m = 'Volume ' + s.volume + ' decibels, ' + loudWord(s.volume) + '.';
+    if (p[1] === 'brightness') m = 'Brightness ' + s.brightness + ', ' + shapeWord(s.brightness) + ' wave.';
+    announce(m + ' The dictionary now holds ' + s[p[1]] + ' for the key ' + p[1] + '.');
+  });
+});
+
+document.querySelectorAll('.pick').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var name = b.getAttribute('data-preset'), p = PRESETS[name];
+    s.frequency = p.frequency; s.volume = p.volume; s.brightness = p.brightness; lastKey = 'brightness';
+    render();
+    announce(name === 'cello' ? 'Cello loaded: frequency 300, volume 60, brightness 20.' : 'Violin loaded: frequency 300, volume 60, brightness 35. Same frequency and volume as the cello, with a higher brightness.');
+  });
+});
+
+document.getElementById('play').addEventListener('click', function () {
+  if (playing) { stopNote(); announce('Note stopped.'); } else { startNote(); announce('Note playing. Move the sliders to change it.'); }
+});
+
+document.addEventListener('visibilitychange', function () { if (document.hidden && playing) stopNote(); });
+window.addEventListener('resize', drawWave);
+
+render();
+announce('Sound explorer ready. Press Play, then move the sliders.');
+</script>
+</body>
+</html>
