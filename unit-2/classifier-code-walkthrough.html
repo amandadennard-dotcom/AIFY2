@@ -31,6 +31,9 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
   .tab { font-family: inherit; font-size: 16px; font-weight: 600; color: #4C42CF; background: #ffffff; border: 2px solid #ACA8EA; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
   .tab[aria-current="step"] { background: #4C42CF; color: #ffffff; border-color: #4C42CF; }
+  .tab code, .opt code { font-family: Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 700; background: #E4E2F8; color: #1F1976; border-radius: 4px; padding: 0 5px; }
+  .tab[aria-current="step"] code { background: #ffffff; color: #1F1976; }
+  .opt code { background: rgba(255,255,255,0.75); color: inherit; }
   .tab:focus-visible, .btn:focus-visible, .opt:focus-visible { outline: 3px solid #4C42CF; outline-offset: 2px; }
 
   .panel { background: #F7F7FB; border: 2px solid #E4E2F8; border-radius: 12px; padding: 16px 18px; margin-bottom: 1rem; }
@@ -57,6 +60,7 @@
   .b-model { background: #1F1976; color: #ffffff; border: 2px solid #1F1976; }
   .b-data { background: #CCF1D0; color: #003F25; border: 2px solid #34BD43; }
   .b-num { background: #D5EFFF; color: #06338D; border: 2px solid #0099F3; }
+  .nm .d code { font-size: 16px; background: #E4E2F8; color: #1F1976; border-radius: 4px; padding: 0 5px; }
   .nm .d { font-size: 16px; line-height: 1.6; color: #222222; flex: 1 1 220px; min-width: 0; }
   .empty-names { font-size: 16px; color: #555555; }
 
@@ -94,25 +98,26 @@
 
 <script>
 var STEPS = [
-  { tab: '1 Import',    title: 'The import line',      lines: [0] },
-  { tab: '2 neighbors', title: 'A number to choose',   lines: [2] },
-  { tab: '3 Train',     title: 'Training the model',   lines: [3] },
-  { tab: '4 today',     title: 'Describing today',     lines: [5] },
-  { tab: '5 Visualize', title: 'Drawing the chart',    lines: [6] },
-  { tab: '6 Mistakes',  title: 'Two mistakes to try',  lines: [] }
+  { tab: '1. Import',    title: 'The import line',      lines: [0] },
+  { tab: '2. `neighbors`', title: 'A number to choose',   lines: [2] },
+  { tab: '3. Train',     title: 'Training the model',   lines: [3] },
+  { tab: '4. `today`',     title: 'Describing today',     lines: [5] },
+  { tab: '5. Visualize', title: 'Drawing the chart',    lines: [6] },
+  { tab: '6. Mistakes',  title: 'Two mistakes to try',  lines: [] }
 ];
 var NAMES = [
-  { step: 1, name: 'train_model',     type: 'function',   cls: 'b-fn',    desc: 'Builds a model from data. A tool that comes with helpers.' },
-  { step: 1, name: 'training_data',   type: 'data',       cls: 'b-data',  desc: 'The past days the model learns from. It comes with helpers too.' },
-  { step: 1, name: 'visualize_model', type: 'function',   cls: 'b-fn',    desc: 'Draws the chart and shows the prediction. Another tool from helpers.' },
+  { step: 1, name: 'train_model',     type: 'function',   cls: 'b-fn',    desc: 'Builds a model from data. A tool that comes with `helpers`.' },
+  { step: 1, name: 'training_data',   type: 'data',       cls: 'b-data',  desc: 'The past days the model learns from. It comes with `helpers` too.' },
+  { step: 1, name: 'visualize_model', type: 'function',   cls: 'b-fn',    desc: 'Draws the chart and shows the prediction. Another tool from `helpers`.' },
   { step: 2, name: 'neighbors',       type: 'number',     cls: 'b-num',   desc: 'How many of the closest past days get a say. Here, 1.' },
-  { step: 3, name: 'predict_sellout', type: 'model',      cls: 'b-model', desc: 'The trained model that train_model built. It is not a label like "Sells out".' },
+  { step: 3, name: 'predict_sellout', type: 'model',      cls: 'b-model', desc: 'The trained model that `train_model` built. It is not a label like "Sells out".' },
   { step: 4, name: 'today',           type: 'dictionary', cls: 'b-data',  desc: 'Today\'s features: a name and a number for each one.' }
 ];
 var cur = 0, mistake = null;
 
 var live = document.getElementById('aria-live');
 function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 40); }
+function codeLabel(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 function codeHtml() {
@@ -138,7 +143,7 @@ function codeHtml() {
 
 function body(i) {
   if (i === 0) return '' +
-    '<p>This line brings in three names from <code>helpers</code>, a file the course wrote. Two are tools: <code>train_model</code> builds the model and <code>visualize_model</code> draws the chart. The third, <code>training_data</code>, is not a tool. It is the information the model learns from.</p>' +
+    '<p>This line brings in three names from <code>helpers</code>, a file that comes with the lab. Two are tools: <code>train_model</code> builds the model and <code>visualize_model</code> draws the chart. The third, <code>training_data</code>, is not a tool. It is the information the model learns from.</p>' +
     '<p>It is the same pattern as <code>from helpers import visualize_model</code> in the regression lab, with more names separated by commas. Importing works the same way for data as for tools.</p>' +
     '<div class="tip"><strong>&#128161; Teacher tip:</strong> students did not write <code>training_data</code>, so some will ask where it came from. It lives in <code>helpers</code>, right next to the tools.</div>';
   if (i === 1) return '' +
@@ -149,8 +154,7 @@ function body(i) {
     '<p>Look at the list below. <code>predict_sellout</code> is not a label like "Sells out" or "Leftovers." It is the trained model, ready to make predictions.</p>' +
     '<div class="tip"><strong>&#128161; Teacher tip:</strong> this is the "train a model with the data" step from the Lesson 1 process: gather data, train a model, use it to predict. No prediction happens yet.</div>';
   if (i === 3) return '' +
-    '<p><code>today</code> is a dictionary, like the ones earlier in this lesson. The keys name the features and the values hold today\'s numbers.</p>' +
-    '<div class="tip"><strong>&#128161; Teacher tip:</strong> in the lab, students edit the values and leave the keys alone. Keep the key names exactly as written.</div>';
+    '<p><code>today</code> is a dictionary, like the ones earlier in this lesson. The keys name the features and the values hold today\'s numbers.</p>';
   if (i === 4) return '' +
     '<p><code>visualize_model(predict_sellout, today)</code> gives the helper two things: the trained model and today\'s day. It draws the chart of past days with Today on it, and shows the prediction.</p>' +
     '<p>Change a value in <code>today</code>, run again, and Today moves on the chart. That can change which past days are its nearest neighbors.</p>';
@@ -160,20 +164,20 @@ function body(i) {
   return '' +
     '<p>Pick a mistake to see what Python reports and where to look.</p>' +
     '<div class="opts">' +
-      '<button class="opt" type="button" data-mistake="import" aria-pressed="' + (mistake === 'import') + '">Forget training_data in the import</button>' +
-      '<button class="opt" type="button" data-mistake="comma" aria-pressed="' + (mistake === 'comma') + '">Forget the comma in today</button>' +
+      '<button class="opt" type="button" data-mistake="import" aria-pressed="' + (mistake === 'import') + '">Forget <code>training_data</code> in the import</button>' +
+      '<button class="opt" type="button" data-mistake="comma" aria-pressed="' + (mistake === 'comma') + '">Forget the comma in <code>today</code></button>' +
     '</div>' + res;
 }
 
 function render() {
   document.getElementById('code').innerHTML = codeHtml();
   document.getElementById('tabs').innerHTML = STEPS.map(function (s, i) {
-    return '<button class="tab" type="button" data-tab="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + s.tab + '</button>';
+    return '<button class="tab" type="button" data-tab="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + codeLabel(s.tab) + '</button>';
   }).join('');
   document.getElementById('panel').innerHTML = '<div class="step-label">Step ' + (cur + 1) + ' of ' + STEPS.length + '</div><h2>' + STEPS[cur].title + '</h2>' + body(cur);
   var rows = NAMES.filter(function (n) { return n.step <= cur + 1; });
   document.getElementById('names').innerHTML = rows.map(function (n) {
-    return '<div class="nm' + (n.step === cur + 1 ? ' new' : '') + '"><span class="n">' + n.name + '</span><span class="badge ' + n.cls + '">' + n.type + '</span><span class="d">' + esc(n.desc) + '</span></div>';
+    return '<div class="nm' + (n.step === cur + 1 ? ' new' : '') + '"><span class="n">' + n.name + '</span><span class="badge ' + n.cls + '">' + n.type + '</span><span class="d">' + codeLabel(n.desc) + '</span></div>';
   }).join('');
   document.getElementById('prev').disabled = cur === 0;
   document.getElementById('next').disabled = cur === STEPS.length - 1;
