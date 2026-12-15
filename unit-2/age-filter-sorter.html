@@ -19,6 +19,7 @@
   .opt[aria-pressed="true"] { background: #4C42CF; color: #ffffff; border-color: #4C42CF; }
   .opt.bad { border-color: #FFA868; color: #611D00; }
   .opt.bad[aria-pressed="true"] { background: #FFE3CE; color: #611D00; border-color: #F46800; border-width: 3px; padding: 7px 13px; }
+  .opt code { font-family: Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.75); color: inherit; border-radius: 4px; padding: 0 5px; }
   .opt:focus-visible, .run:focus-visible { outline: 3px solid #1F1976; outline-offset: 2px; }
 
   .code-wrap { background: #1F1976; border-radius: 12px; padding: 12px 0; margin-bottom: 1rem; overflow-x: auto; }
@@ -96,14 +97,15 @@ var MODES = {
   children: { label: 'Children',  head: 'Children:', cond: 'age < 18',               test: function (a) { return a < 18; } },
   adults:   { label: 'Adults',    head: 'Adults:',   cond: 'age >= 18 and age < 65', test: function (a) { return a >= 18 && a < 65; } },
   seniors:  { label: 'Seniors',   head: 'Seniors:',  cond: 'age >= 65',              test: function (a) { return a >= 65; } },
-  m1: { label: 'Uses or instead of and',  head: 'Adults:', cond: 'age >= 18 or age < 65',  test: function (a) { return a >= 18 || a < 65; }, bad: true },
-  m2: { label: 'Leaves out the second age', head: 'Adults:', cond: 'age >= 18 and < 65', syntax: true, bad: true },
-  m3: { label: 'Uses <= 65',              head: 'Adults:', cond: 'age >= 18 and age <= 65', test: function (a) { return a >= 18 && a <= 65; }, bad: true }
+  m1: { label: 'Use `or` instead of `and`',  head: 'Adults:', cond: 'age >= 18 or age < 65',  test: function (a) { return a >= 18 || a < 65; }, bad: true },
+  m2: { label: 'Leave out the second `age`', head: 'Adults:', cond: 'age >= 18 and < 65', syntax: true, bad: true },
+  m3: { label: 'Use `<= 65`',              head: 'Adults:', cond: 'age >= 18 and age <= 65', test: function (a) { return a >= 18 && a <= 65; }, bad: true }
 };
 var ds = 'A', mode = 'children', ran = false;
 
 var live = document.getElementById('aria-live');
 function announce(m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 40); }
+function codeLabel(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 function matches() {
@@ -120,7 +122,7 @@ function renderButtons() {
     return '<button class="opt" type="button" data-mode="' + k + '" aria-pressed="' + (mode === k) + '">' + MODES[k].label + '</button>';
   }).join('');
   document.getElementById('bad-row').innerHTML = ['m1', 'm2', 'm3'].map(function (k) {
-    return '<button class="opt bad" type="button" data-mode="' + k + '" aria-pressed="' + (mode === k) + '">' + esc(MODES[k].label) + '</button>';
+    return '<button class="opt bad" type="button" data-mode="' + k + '" aria-pressed="' + (mode === k) + '">' + codeLabel(MODES[k].label) + '</button>';
   }).join('');
 }
 
@@ -165,7 +167,7 @@ function renderResult() {
   if (ran) {
     var ms = matches();
     if (mode === 'children') {
-      if (ms.length === 0) html = '<div class="result info"><strong>&#128161; Nothing prints under the header.</strong> That is not a bug. No one in this list is under 18, so the loop has nothing to print. An empty result is a finding: this list has no children, so it does not represent every age group.</div>';
+      if (ms.length === 0) html = '<div class="result info"><strong>&#128161; Nothing prints under the header.</strong> That is not a bug. No one in this list is under 18, so the loop has nothing to print. An empty result is a finding: this list has no children, so it leaves out a whole age group. That is what biased data looks like. Anything built from this list would know nothing about children.</div>';
       else html = '<div class="result ok"><strong>Prints ' + ms.length + ' ages.</strong> <code>age &lt; 18</code> is true for the ages that lit up. An age of exactly 18 would not qualify, because <code>&lt;</code> leaves out the number it compares to.</div>';
     } else if (mode === 'adults') {
       html = '<div class="result ok"><strong>Prints ' + ms.length + ' ages.</strong> <code>and</code> needs both conditions true at once: at least 18, and under 65. An age of exactly 18 qualifies, because <code>&gt;=</code> includes 18. An age of exactly 65 does not, because <code>&lt;</code> leaves it out.</div>';
